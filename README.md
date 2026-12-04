@@ -28,7 +28,7 @@ Reproducibity & scalability of the original Google Earth Engine (GEE) workflow (
 | Core code + command line | `lib/tte_map.py` |
 | DPS algorithm `run_tte_map` | `dps/alg_tte_map/` (run.sh, build.sh, env.yml, algorithm_config.yml) |
 | DPS register / submit notebook | `dps/DPS_tte_map.ipynb` |
-| Comparison with the GEE tiles | `validation/validate_tte_vs_gee.py` |
+| Reproduction check against the GEE tiles | `reproduction/compare_python_vs_gee.py` |
 | Original GEE scripts | `gee/` |
 
 ### Methods for reproducing original GEE workflow
@@ -75,11 +75,11 @@ Output: one COG per tile, `tte_<source>_<tile_num 7 digits>.tif`, float32, NaN =
 `tte_classification`, `tcc`. Pixels outside the 1-degree tile are NaN, so tiles mosaic
 without double counting. Class names are in the band 4 tags.
 
-### Validation against the original TTE map tiles
+### Reproduction check against the original TTE map tiles
 
 Differences: mainly just due to resampling of data coming out of GEE
 
-`validation/validation.md`: 13 tiles. Eurasia (Hansen in both) 90-94% same class; North America
+`reproduction/python_vs_gee.md`: 15 tiles. Eurasia (Hansen in both) 90-94% same class; North America
 differs because GEE used `cal_2m_tcc` there.
 
 ### Run examples

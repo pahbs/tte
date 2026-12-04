@@ -7,7 +7,7 @@ The Python output is resampled (nearest) onto each GEE tile's EPSG:4326 grid,
 which is what the GEE download did to the LAEA asset, so pixels line up.
 
 Usage:
-  python validate_tte_vs_gee.py --tile_num 996,4082 --py_dir <dir with tte_*_NNNNNNN.tif> --outcsv out.csv
+  python reproduction/compare_python_vs_gee.py --tile_num 996,4082 --py_dir <dir with tte_*_NNNNNNN.tif> --outcsv out.csv
 """
 import argparse
 import glob

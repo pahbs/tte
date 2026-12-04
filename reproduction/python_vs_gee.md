@@ -1,7 +1,7 @@
 # Python TTE map vs the GEE product (TTE_DATA_v201902v2)
 
 Run 2026-11-23 on MAAP Hub: `lib/tte_map.py` with defaults (Hansen GFC 2018 v1.6, 2010; GSW v1.0;
-GEE pyramid emulation on), then `tte/validate_tte_vs_gee.py`, which resamples each Python tile
+GEE pyramid emulation on), then `reproduction/compare_python_vs_gee.py`, which resamples each Python tile
 (LAEA 30 m) onto the matching GEE download tile (EPSG:4326, nearest, as the GEE download did) and
 compares pixels. Outputs and the CSV: `~/my-private-bucket/tte/test_python_vs_gee/`.
 
@@ -47,7 +47,7 @@ wrote them at lon 180..181, and `domain_from_path` reads them with wrapped longi
   Quebec tile 7034 has only 950 classified pixels in GEE: `cal_2m_tcc` seems to be missing there.
 * Without the GEE pyramid emulation, Ob River class agreement was 0.65 and TCC exact 0.21.
 
-## To validate North America
+## To check North America
 
 Share `users/paulmontesano/tte_L7/cal_2010_2015/cal_2m_tcc` (read) with
 `foreststructure@ee-paulmontesano.iam.gserviceaccount.com`, download it per tile with

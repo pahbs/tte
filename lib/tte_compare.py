@@ -181,7 +181,7 @@ def load_display(sites, keys, out_dir, size_km):
 def ref_grid(lon, lat, size_km):
     """The EPSG:4326 pixel grid of the GEE download tile holding the site centre, over the square.
     Pixel agreement is measured here, so the Python map is resampled once and the GEE map not at
-    all (as in tte/validate_tte_vs_gee.py). 'inside' marks pixel centres inside the square."""
+    all (as in reproduction/compare_python_vs_gee.py). 'inside' marks pixel centres inside the square."""
     from pyproj import Transformer
     from rasterio.transform import Affine
     dg = display_grid(lon, lat, size_km)
