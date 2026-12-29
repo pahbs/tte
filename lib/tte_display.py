@@ -156,8 +156,11 @@ def build_run(collection, label):
     _build_alone([ov.mount_path(i.assets['tte'].href) for i in s.items()], run_name(collection, label))
 
 
-def update_page(collection, label, page=None):
-    """Write the maps' files, and how many of the run's domain tiles are in them, into docs/tte_review_map.html."""
+def update_page(collection, label, page=None, map_id='metachm2020'):
+    """Point one map of docs/tte_review_map.html (its CATALOG entry `map_id`) at the newest display file of a run, with how
+    many of the run's domain tiles are in it. Each CATALOG entry is one TTE forest structure pattern classification of tree
+    cover: a source dataset and year. A new source or year is a new entry, added by hand (id, source, year, res, note,
+    label, url, cite, progress, done)."""
     import glob
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     page = page or os.path.join(repo, 'docs', 'tte_review_map.html')
@@ -168,19 +171,18 @@ def update_page(collection, label, page=None):
     with open(os.path.join(repo, 'dps', 'tte_tiles_domain_pixels.csv')) as f:
         dom = {int(t) for t, px in (ln.split(',')[:2] for ln in f.read().split()[1:]) if float(px) > 0}
     n, total = (len(have & dom) if have else n), len(dom)
-    maps = {'ref': {'url': f'{OUT_S3}/{REFERENCE_NAME}.tif', 'short': 'c. 2010',
-                    'label': 'c. 2010: derived from boreal-calibrated tree cover (≥ 2 m tall) in N. America & Hansen 2010 tree cover in Eurasia'},
-            'run': {'url': f'{OUT_S3}/{os.path.basename(newest)}', 'short': 'c. 2020',
-                    'label': 'c. 2020: derived from tree cover computed from Meta canopy height (v2) estimates for pixels ≥ 2 m tall',
-                    'progress': f'{n:,} of {total:,} tiles as of {built}', 'done': n >= total},
-            'updated': time.strftime('%Y-%m-%d')}
     with open(page, encoding='utf-8') as f:
         html = f.read()
-    html, k = re.subn(r'const MAPS = .*;', lambda m: 'const MAPS = ' + json.dumps(maps) + ';', html, count=1)
-    assert k == 1, 'MAPS line not found'
+    cat = json.loads(re.search(r'^const CATALOG = (.*);$', html, re.M)[1])
+    m = next((c for c in cat if c['id'] == map_id), None)
+    assert m, f'no map {map_id!r} in the page; maps: {[c["id"] for c in cat]}'
+    m.update(url=f'{OUT_S3}/{os.path.basename(newest)}', progress=f'{n:,} of {total:,} tiles as of {built}', done=n >= total)
+    html = re.sub(r'^const CATALOG = .*;$', lambda _: 'const CATALOG = ' + json.dumps(cat, ensure_ascii=False) + ';', html,
+                  count=1, flags=re.M)
+    html = re.sub(r"^const UPDATED = .*;$", lambda _: f"const UPDATED = '{time.strftime('%Y-%m-%d')}';", html, count=1, flags=re.M)
     with open(page, 'w', encoding='utf-8') as f:
         f.write(html)
-    print(page, maps['run']['progress'])
+    print(page, map_id, m['progress'])
 
 
 if __name__ == '__main__':                            # tte_display.py <name> <file listing the tiles> [folder] [min overview m]
