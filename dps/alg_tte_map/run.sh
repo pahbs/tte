@@ -13,6 +13,7 @@
 #  8 domain_path     static TTE domain raster/VRT
 #  9 tiles_gpkg      1-degree tile index with tile_num
 # 10 write_stac      true | false  (write catalog.json + STAC items for the DPS STAC catalog)
+# 11 grid            laea30 (the original 30 m polar grid) | native (the tree cover's own grid and pixels)
 set -x
 basedir=$( cd "$(dirname "$0")" ; pwd -P )
 
@@ -26,8 +27,8 @@ declare -A IN=(
     [tile_num]="" [tcc_source]="" [tcc_year]="" [tcc_options]=none [tcc_paths]=none [out_name]=none
     [gee_emulation]=true
     [domain_path]=s3://maap-ops-workspace/shared/montesano/tte/static/tte_domain_v201902v2.vrt
-    [tiles_gpkg]=s3://maap-ops-workspace/shared/montesano/databank/tte_tiles.gpkg [write_stac]=true )
-NAMES=(tile_num tcc_source tcc_year tcc_options tcc_paths out_name gee_emulation domain_path tiles_gpkg write_stac)
+    [tiles_gpkg]=s3://maap-ops-workspace/shared/montesano/databank/tte_tiles.gpkg [write_stac]=true [grid]=laea30 )
+NAMES=(tile_num tcc_source tcc_year tcc_options tcc_paths out_name gee_emulation domain_path tiles_gpkg write_stac grid)
 
 if [[ "${1:-}" == --* ]]; then                      # named: --name value or --name=value
     while [ $# -gt 0 ]; do
@@ -51,7 +52,8 @@ mkdir -p ${OUTPUTDIR}
 
 ARGS=(--tile_num "${IN[tile_num]}" --tcc_source "${IN[tcc_source]}" --tcc_year "${IN[tcc_year]}"
       --tcc_options "$(nz "${IN[tcc_options]}")" --tcc_paths "$(nz "${IN[tcc_paths]}")"
-      --domain_path "${IN[domain_path]}" --tiles_gpkg "${IN[tiles_gpkg]}" --outdir "${OUTPUTDIR}")
+      --domain_path "${IN[domain_path]}" --tiles_gpkg "${IN[tiles_gpkg]}" --outdir "${OUTPUTDIR}"
+      --grid "${IN[grid]}")
 [ -n "$(nz "${IN[out_name]}")" ] && ARGS+=(--out_name "${IN[out_name]}")
 [ "${IN[gee_emulation]}" == "false" ] && ARGS+=(--no_gee_emulation)
 [ "${IN[write_stac]}" == "true" ] && ARGS+=(--write_stac)

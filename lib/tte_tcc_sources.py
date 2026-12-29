@@ -19,6 +19,8 @@ grid, normally the 30 m north-polar LAEA grid from tte_map.laea_grid_for_bounds.
   tcc_gfcc          Sexton et al. 2013, GFCC30TC v003 (LP DAAC): 2000/2005/2010/2015, WRS-2 scenes.
   tcc_massey        Massey et al. 2023, tree canopy cover, boreal North America 1992-2015 (ORNL DAAC 2296).
   tcc_meta_chm      % of the ~1 m pixels of the Meta/WRI canopy height map that are >= ht_min metres.
+  modis_vcf_td      MODIS VCF development tree cover, TD model (M. Carroll, NASA GSFC), 250 m sinusoidal,
+                    2000-2020 every 5 years; copied to the MAAP databank. Meant for --grid native.
 
 The NASA DAAC products are read with MAAP S3 credentials (in a MAAP Hub kernel) or, failing
 that, with an Earthdata Login ~/.netrc over https.
@@ -431,6 +433,50 @@ def tcc_hansen(transform, shape, year, version, emulate_gee=True):
 
 
 # ---------------------------------------------------------------------------
+# MODIS VCF development tree cover (TD)
+# ---------------------------------------------------------------------------
+# Development maps shared by Mark Carroll (NASA GSFC) on 2026-12-21, ADAPT
+# /explore/nobackup/people/mcarrol2/TD_tree_cover_share (README.md there; copy in the databank folder as
+# README_TD_tree_cover_share.md). The 53 MODIS tiles that touch the TTE domain are copied per year to
+# <databank>/<year>/, with a VRT that reads values > 100 (200 water, 250 outside the projection, 253 no data)
+# as 253 = no data.
+MODIS_VCF_DATABANK = 's3://maap-ops-workspace/montesano/databank/modis_vcf'
+MODIS_VCF_YEARS = (2000, 2005, 2010, 2015, 2020)     # 2025 held by the producer (Terra orbit drift): not used
+
+
+def modis_vcf_paths(year, o):
+    if int(year) not in MODIS_VCF_YEARS:
+        raise ValueError(f'MODIS VCF TD years: {MODIS_VCF_YEARS} (2025 is held by the producer: Terra orbit drift)')
+    root = o.get('root', MODIS_VCF_DATABANK).rstrip('/')
+    name = f'td_tree_cover_{int(year)}_tte' + ('_hubmount' if not root.startswith('s3://') else '')
+    return [f'{root}/{int(year)}/{name}.vrt']
+
+
+def modis_vcf_product(year, o):
+    """What the tree cover is, for the STAC items (tte:tcc_product), from the producer's README."""
+    return {
+        'name': 'MODIS VCF tree cover, TD development model (Aqua-Terra Experiment)',
+        'layer': 'Percent_Tree_Cover (0-100 %)',
+        'year': int(year),
+        'status': 'development maps, not a released product',
+        'producer': 'Mark Carroll, NASA Goddard Space Flight Center (shared 2026-12-21)',
+        'model': 'one random forest per year (60 trees, seed 0), 64 tree predictors',
+        'inputs': 'MODIS Terra Collection 7 daily L2G surface reflectance (MOD09GA, MOD09GQ, MODTBGA) in 48-day '
+                  'composites; solar zenith < 72 deg; least-bad (snow-free where possible) days where no good day',
+        'training': 'Landsat-derived tree cover labels on 63 MODIS training tiles, the same labels every year',
+        'map_rules': 'bare-priority: where the bare model (P26-D) says 100 and tree cover is 1-9, tree cover is 0',
+        'grid': 'MODIS sinusoidal, 4800 x 4800 px tiles, 231.66 m (nominal 250 m)',
+        'codes_read_as_no_data': {'200': 'water', '250': 'outside the projection', '253': 'no data'},
+        'tiles': 'the 53 MODIS tiles that touch the TTE domain (h06v03-h29v03, v01-v04)',
+        'years_available': list(MODIS_VCF_YEARS),
+        'years_held': {'2025': 'Terra orbit drift (solar zenith 14-16 deg higher in the tropics by 2025)'},
+        'source_location': 'ADAPT /explore/nobackup/people/mcarrol2/TD_tree_cover_share; copy at '
+                           f'{MODIS_VCF_DATABANK}/{int(year)}/',
+        'readme': f'{MODIS_VCF_DATABANK}/README_TD_tree_cover_share.md',
+    }
+
+
+# ---------------------------------------------------------------------------
 # Registry: the tree cover sources the TTE workflow (tte_map.py, DPS run_tte_map) takes by name
 # ---------------------------------------------------------------------------
 def parse_options(options):
@@ -504,6 +550,20 @@ SOURCES = {
         read=lambda tr, sh, year, o, paths, emulate: tcc_massey(tr, sh, year),
         label=lambda year, o: f'massey{year}',
         describe=lambda year, o: f'Massey et al. (2023) tree canopy cover {year}, boreal North America (ORNL DAAC 2296)'),
+    'modis_vcf_td': dict(
+        doc='MODIS VCF development tree cover, TD model (M. Carroll, NASA GSFC; not a released product), MODIS '
+            'sinusoidal 231.66 m, 2000-2020 every 5 years; run with grid native to classify on its native pixels',
+        options={'root': 'databank folder (default the MAAP databank copy; a Hub mount path reads the _hubmount VRTs)',
+                 'resampling': 'only for the 30 m grid: rasterio resampling to it (default nearest)'},
+        required=[],
+        native_paths=lambda year, o: modis_vcf_paths(year, o),
+        product=lambda year, o: modis_vcf_product(year, o),
+        read=lambda tr, sh, year, o, paths, emulate: tm.tcc_from_path(
+            modis_vcf_paths(year, o), tr, sh, resampling=Resampling[o.get('resampling', 'nearest')]),
+        label=lambda year, o: f'modisvcftd{year}',
+        describe=lambda year, o: (f'MODIS VCF development tree cover {year}, TD model (Terra Collection 7 dailies; one random '
+                                  f'forest per year trained on Landsat-derived labels; M. Carroll, NASA GSFC; not a released '
+                                  f'product), Percent_Tree_Cover on the MODIS sinusoidal 231.66 m grid')),
 }
 GENERIC_OPTIONS = {'floor': 'TCC below this (%) set to 0 after reading, for any source (e.g. floor=5)'}
 
@@ -553,6 +613,22 @@ def tcc_description(source, year, options=None):
     if 'floor' in o:
         d += f"; TCC below {_num(o['floor'])} % set to 0"
     return d
+
+
+def native_paths(source, year, options=None, paths=None):
+    """Rasters whose own grid a 'grid native' run uses: tcc_paths if given, else the source's (native_paths)."""
+    o = _checked(source, options)
+    if paths:
+        return list(paths)
+    if 'native_paths' not in SOURCES[source]:
+        raise ValueError(f"grid 'native' needs tcc_paths, or a source with its own rasters (not '{source}')")
+    return SOURCES[source]['native_paths'](int(year), o)
+
+
+def product(source, year, options=None):
+    """Product details of a source for the STAC items (None if the source has none)."""
+    f = SOURCES[source].get('product')
+    return f(int(year), _checked(source, options)) if f else None
 
 
 def list_sources():

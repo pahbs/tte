@@ -16,6 +16,8 @@ registered by name in tte_tcc_sources.py (`--tcc_source`, `--tcc_year`, `--tcc_o
 Steps, per 1-degree tile of tte_tiles.gpkg:
   1. Work on the original grid: north polar Lambert azimuthal equal area, 30 m,
      aligned to the TTE_DATA asset (inherited from Feng et al. TCC).
+     With --grid native: the tree cover raster's own grid and pixels instead (for coarse
+     sources classified on their native pixels; see run_tile).
   2. TCC inside the TTE domain (bioclimatic envelope x ecoregions x land).
   3. Water (GSW occurrence >= 1) set to TCC 0, inside or outside the domain, so
      forest next to water gets an abrupt edge.
@@ -110,18 +112,53 @@ def laea_grid_for_bounds(bounds_4326, buffer_px=5):
     return transform, (row1 - row0, col1 - col0)
 
 
-def grid_lonlat_extent(transform, shape, n=100):
-    """lon/lat of an n x n sample of points (edges included) over a LAEA grid."""
+def native_grid_for_bounds(path, bounds_4326, buffer_px=5):
+    """The tree cover raster's own grid (its CRS and pixels) covering a lon/lat box plus a buffer.
+    Returns transform, shape, crs."""
+    with rasterio.open(as_gdal_path(path)) as src:
+        crs, st = src.crs, src.transform
+    w, s, e, n = bounds_4326
+    lons = np.concatenate([np.linspace(w, e, 101), np.full(101, e), np.linspace(e, w, 101), np.full(101, w)])
+    lats = np.concatenate([np.full(101, s), np.linspace(s, n, 101), np.full(101, n), np.linspace(n, s, 101)])
+    xs, ys = warp_transform('EPSG:4326', crs, lons, lats)
+    cols, rows = ~st * (np.asarray(xs), np.asarray(ys))
+    c0, c1 = int(np.floor(cols.min())) - buffer_px, int(np.ceil(cols.max())) + buffer_px
+    r0, r1 = int(np.floor(rows.min())) - buffer_px, int(np.ceil(rows.max())) + buffer_px
+    return st * Affine.translation(c0, r0), (r1 - r0, c1 - c0), crs
+
+
+def subpixel_share(read, transform, shape, k, where=None, strip=64):
+    """Share (0-1) of each pixel's k x k sub-pixels where read(sub_transform, sub_shape) is True.
+    Used to put the 30 m domain and water masks on a coarser grid. where: only these pixels are needed
+    (read in strips of rows, each over the columns it needs: a 1-degree tile is a slanted
+    parallelogram on a sinusoidal grid, so its bounding box is mostly outside it); 0 elsewhere."""
+    if where is None:
+        where = np.ones(shape, bool)
+    out = np.zeros(shape, np.float32)
+    for r0 in range(0, shape[0], strip):
+        r1 = min(r0 + strip, shape[0])
+        cols = np.flatnonzero(where[r0:r1].any(axis=0))
+        if not cols.size:
+            continue
+        c0, c1 = int(cols[0]), int(cols[-1]) + 1
+        t = transform * Affine.translation(c0, r0) * Affine.scale(1.0 / k)
+        sub = read(t, ((r1 - r0) * k, (c1 - c0) * k)).astype(np.float32)
+        out[r0:r1, c0:c1] = sub.reshape(r1 - r0, k, c1 - c0, k).mean(axis=(1, 3))
+    return out
+
+
+def grid_lonlat_extent(transform, shape, n=100, crs=LAEA_CRS):
+    """lon/lat of an n x n sample of points (edges included) over a grid (LAEA unless crs is given)."""
     h, w = shape
     rr, cc = np.meshgrid(np.linspace(0, h, n), np.linspace(0, w, n), indexing='ij')
     xs, ys = transform * (cc.ravel(), rr.ravel())
-    lons, lats = warp_transform(LAEA_CRS, 'EPSG:4326', xs, ys)
+    lons, lats = warp_transform(crs, 'EPSG:4326', xs, ys)
     return np.asarray(lons), np.asarray(lats)
 
 
-def lonlat_boxes(transform, shape, pad=0.05):
-    """lon/lat bounding boxes of a LAEA grid; two boxes if it crosses the antimeridian."""
-    lons, lats = grid_lonlat_extent(transform, shape)
+def lonlat_boxes(transform, shape, pad=0.05, crs=LAEA_CRS):
+    """lon/lat bounding boxes of a grid; two boxes if it crosses the antimeridian."""
+    lons, lats = grid_lonlat_extent(transform, shape, crs=crs)
     if lons.max() - lons.min() > 180:
         groups = [lons < 0, lons >= 0]
     else:
@@ -174,14 +211,14 @@ def _window_for_box(src, box):
     return max(r0, 0), min(r1, src.height), max(c0, 0), min(c1, src.width)
 
 
-def _warp_array(a, src_transform, src_crs, transform, shape, resampling=Resampling.nearest):
+def _warp_array(a, src_transform, src_crs, transform, shape, resampling=Resampling.nearest, crs=LAEA_CRS):
     tmp = np.full(shape, np.nan, dtype=np.float32)
     reproject(a.astype(np.float32), tmp, src_transform=src_transform, src_crs=src_crs, src_nodata=np.nan,
-              dst_transform=transform, dst_crs=LAEA_CRS, dst_nodata=np.nan, resampling=resampling)
+              dst_transform=transform, dst_crs=crs, dst_nodata=np.nan, resampling=resampling)
     return tmp
 
 
-def _read_geographic(src, band, boxes, transform, shape, nod, resampling, src_crs=None):
+def _read_geographic(src, band, boxes, transform, shape, nod, resampling, src_crs=None, crs=LAEA_CRS):
     """Windowed read of a lon/lat raster for each box, warped into the grid (avoids whole-globe
     source windows when the grid crosses the antimeridian)."""
     out = np.full(shape, np.nan, dtype=np.float32)
@@ -195,26 +232,26 @@ def _read_geographic(src, band, boxes, transform, shape, nod, resampling, src_cr
             a[a == nod] = np.nan
         a[~np.isfinite(a)] = np.nan
         st = src.transform * Affine.translation(c0, r0)
-        tmp = _warp_array(a, st, src_crs or src.crs, transform, shape, resampling)
+        tmp = _warp_array(a, st, src_crs or src.crs, transform, shape, resampling, crs=crs)
         fill = np.isnan(out) & ~np.isnan(tmp)
         out[fill] = tmp[fill]
     return out
 
 
-def read_to_grid(paths, transform, shape, band=1, resampling=Resampling.nearest, src_nodata=None):
-    """Warp one band of one or more rasters into the LAEA grid. Returns float32, NaN = no data."""
+def read_to_grid(paths, transform, shape, band=1, resampling=Resampling.nearest, src_nodata=None, crs=LAEA_CRS):
+    """Warp one band of one or more rasters into the grid (LAEA unless crs is given). Returns float32, NaN = no data."""
     out = np.full(shape, np.nan, dtype=np.float32)
-    boxes = lonlat_boxes(transform, shape)
+    boxes = lonlat_boxes(transform, shape, crs=crs)
     for p in paths:
         try:
             with rasterio.open(as_gdal_path(p)) as src:
                 nod = src_nodata if src_nodata is not None else src.nodata
                 if src.crs is not None and src.crs.is_geographic:
-                    tmp = _read_geographic(src, band, boxes, transform, shape, nod, resampling)
+                    tmp = _read_geographic(src, band, boxes, transform, shape, nod, resampling, crs=crs)
                 else:
                     tmp = np.full(shape, np.nan, dtype=np.float32)
                     reproject(rasterio.band(src, band), tmp, src_nodata=nod,
-                              dst_transform=transform, dst_crs=LAEA_CRS, dst_nodata=np.nan,
+                              dst_transform=transform, dst_crs=crs, dst_nodata=np.nan,
                               resampling=resampling)
         except rasterio.errors.RasterioIOError as e:
             print(f'  WARNING could not read {p}: {e}')
@@ -256,20 +293,20 @@ def _reduce2(a, how):
     raise ValueError(how)
 
 
-def pixel_lat(transform, shape, step=16):
+def pixel_lat(transform, shape, step=16, crs=LAEA_CRS):
     """Latitude of pixel centres (computed every `step` px, nearest upsampled)."""
     h, w = shape
     rr, cc = np.mgrid[0:h:step, 0:w:step]
     xs, ys = transform * (cc + 0.5, rr + 0.5)
-    _, lat = warp_transform(LAEA_CRS, 'EPSG:4326', xs.ravel(), ys.ravel())
+    _, lat = warp_transform(crs, 'EPSG:4326', xs.ravel(), ys.ravel())
     lat = np.asarray(lat).reshape(rr.shape)
     return np.repeat(np.repeat(lat, step, 0), step, 1)[:h, :w]
 
 
-def read_tiles_gee(urls, transform, shape, how, src_nodata=None, l1_lat=GEE_L1_LAT, pad_deg=0.05):
-    """Read 0.00025-deg tiles into the LAEA grid the way GEE did (see above)."""
-    boxes = lonlat_boxes(transform, shape, pad=pad_deg)
-    lat_px = pixel_lat(transform, shape)
+def read_tiles_gee(urls, transform, shape, how, src_nodata=None, l1_lat=GEE_L1_LAT, pad_deg=0.05, crs=LAEA_CRS):
+    """Read 0.00025-deg tiles into the grid (LAEA unless crs is given) the way GEE did (see above)."""
+    boxes = lonlat_boxes(transform, shape, pad=pad_deg, crs=crs)
+    lat_px = pixel_lat(transform, shape, crs=crs)
     need_l1, need_l0 = (lat_px >= l1_lat).any(), (lat_px < l1_lat).any()
     out = {0: np.full(shape, np.nan, np.float32), 1: np.full(shape, np.nan, np.float32)}
     for p in urls:
@@ -303,7 +340,7 @@ def read_tiles_gee(urls, transform, shape, how, src_nodata=None, l1_lat=GEE_L1_L
                         arr = _reduce2(a, how)
                     f = 2 ** L
                     st = Affine(rx * f, 0, src.bounds.left + c0 * rx, 0, -ry * f, src.bounds.top - r0 * ry)
-                    tmp = _warp_array(arr, st, src.crs, transform, shape)
+                    tmp = _warp_array(arr, st, src.crs, transform, shape, crs=crs)
                     fill = np.isnan(out[L]) & ~np.isnan(tmp)
                     out[L][fill] = tmp[fill]
     return np.where(lat_px >= l1_lat, out[1], out[0]).astype(np.float32)
@@ -313,31 +350,32 @@ def read_tiles_gee(urls, transform, shape, how, src_nodata=None, l1_lat=GEE_L1_L
 # Inputs
 # ---------------------------------------------------------------------------
 def tcc_from_path(paths, transform, shape, band=1, scale=1.0, valid_min=0, valid_max=100,
-                  resampling=Resampling.nearest):
-    tc = read_to_grid(paths, transform, shape, band=band, resampling=resampling) * scale
+                  resampling=Resampling.nearest, crs=LAEA_CRS):
+    tc = read_to_grid(paths, transform, shape, band=band, resampling=resampling, crs=crs) * scale
     tc[(tc < valid_min) | (tc > valid_max)] = np.nan
     return tc
 
 
-def water_gsw(transform, shape, version=GSW_VERSION, emulate_gee=True):
+def water_gsw(transform, shape, version=GSW_VERSION, emulate_gee=True, crs=LAEA_CRS):
     """GSW occurrence (0-100). 0 = never water, NaN = no data."""
-    keys = tiles_10deg(*grid_lonlat_extent(transform, shape))
+    keys = tiles_10deg(*grid_lonlat_extent(transform, shape, crs=crs))
     if emulate_gee:
-        return read_tiles_gee(gsw_urls(keys, version), transform, shape, 'any_water', src_nodata=255)
-    return read_to_grid(gsw_urls(keys, version), transform, shape, src_nodata=255)
+        return read_tiles_gee(gsw_urls(keys, version), transform, shape, 'any_water', src_nodata=255, crs=crs)
+    return read_to_grid(gsw_urls(keys, version), transform, shape, src_nodata=255, crs=crs)
 
 
-def domain_from_path(path, transform, shape):
+def domain_from_path(path, transform, shape, crs=LAEA_CRS):
     """Static TTE domain (1 = in domain) in the grid."""
-    d = read_to_grid([path], transform, shape)
-    boxes = [b for b in lonlat_boxes(transform, shape) if b[0] < -179]
+    d = read_to_grid([path], transform, shape, crs=crs)
+    boxes = [b for b in lonlat_boxes(transform, shape, crs=crs) if b[0] < -179]
     if boxes:
         # The GEE download wrote the tiles at -180..-179 with lon 180..181: read those with wrapped longitudes
         wrap = CRS.from_proj4('+proj=longlat +datum=WGS84 +lon_wrap=180 +no_defs')
         shifted = [(w + 360, s, e + 360, n) for w, s, e, n in boxes]
         with rasterio.open(as_gdal_path(path)) as src:
             if src.crs is not None and src.crs.is_geographic:
-                tmp = _read_geographic(src, 1, shifted, transform, shape, src.nodata, Resampling.nearest, src_crs=wrap)
+                tmp = _read_geographic(src, 1, shifted, transform, shape, src.nodata, Resampling.nearest, src_crs=wrap,
+                                       crs=crs)
                 fill = np.isnan(d) & ~np.isnan(tmp)
                 d[fill] = tmp[fill]
     return d == 1
@@ -437,12 +475,12 @@ def load_tile(tile_num, tiles_gpkg=TILES_GPKG):
     return t.to_crs(4326).geometry.iloc[0]
 
 
-def footprint_mask(geom_4326, transform, shape):
-    """True for LAEA pixels whose centres fall inside the lon/lat tile polygon."""
+def footprint_mask(geom_4326, transform, shape, crs=LAEA_CRS):
+    """True for grid pixels whose centres fall inside the lon/lat tile polygon."""
     from rasterio.features import geometry_mask
     from shapely.ops import transform as shp_transform
     from pyproj import Transformer
-    tr = Transformer.from_crs('EPSG:4326', LAEA_CRS, always_xy=True)
+    tr = Transformer.from_crs('EPSG:4326', crs, always_xy=True)
     g = shp_transform(tr.transform, geom_4326.segmentize(0.01))
     return geometry_mask([g], out_shape=shape, transform=transform, invert=True)
 
@@ -485,34 +523,70 @@ def write_cog(bands, transform, out_fn, crs=LAEA_CRS, tags=None):
 
 def run_tile(tile_num, outdir, tcc_source, tcc_year, tcc_options=None, tcc_paths=None,
              gsw_version=GSW_VERSION, domain_path=DOMAIN_VRT, tiles_gpkg=TILES_GPKG,
-             out_name=None, buffer_px=5, emulate_gee=True, stac_entries=None):
+             out_name=None, buffer_px=5, emulate_gee=True, stac_entries=None, grid='laea30'):
     """Run one 1-degree tile; returns the COG path (None outside the TTE domain).
     tcc_source, tcc_year, tcc_options, tcc_paths: the tree cover (tte_tcc_sources.SOURCES; options
     'key=value;key=value'). emulate_gee: read GSW water (and sources that support it) the way GEE
-    did. stac_entries: a list to append this tile's STAC metadata to (see tte_stac.write_catalog)."""
+    did. stac_entries: a list to append this tile's STAC metadata to (see tte_stac.write_catalog).
+    grid: 'laea30' = the original 30 m north polar LAEA grid (tree cover resampled onto it); 'native' = the
+    tree cover raster's own grid and pixel size (tcc_paths, or the source's own rasters, e.g. modis_vcf_td),
+    so a coarse source is classified
+    on its native pixels: the 30 m domain and water masks are put on it by majority (a pixel is in the domain,
+    or water, if at least half its ~30 m sub-pixels are), and the slope uses the native pixel size."""
     import tte_tcc_sources as ts
     label = ts.tcc_label(tcc_source, tcc_year, tcc_options, out_name)     # checks source and options first
     t0 = time.time()
     geom = load_tile(tile_num, tiles_gpkg)
-    transform, shape = laea_grid_for_bounds(geom.bounds, buffer_px)
-    print(f'tile {tile_num}: bounds {np.round(geom.bounds, 4)}  LAEA grid {shape}')
+    if grid == 'native':
+        tcc_paths = ts.native_paths(tcc_source, tcc_year, tcc_options, tcc_paths)   # the grid of the first one
+        # tiles at the antimeridian start a hair west of -180, which a global grid (e.g. MODIS sinusoidal)
+        # wraps to its far east edge: keep the tile inside -180..180
+        from shapely.geometry import box as _box
+        geom = geom.intersection(_box(-180, -90, 180, 90))
+        transform, shape, crs = native_grid_for_bounds(tcc_paths[0], geom.bounds, buffer_px)
+        res = abs(transform.a)
+        k = max(1, int(round(res / GRID_RES)))             # sub-pixels per side for the 30 m masks
+        print(f'tile {tile_num}: bounds {np.round(geom.bounds, 4)}  native grid {shape} at {res:.2f} m')
+    elif grid == 'laea30':
+        transform, shape = laea_grid_for_bounds(geom.bounds, buffer_px)
+        crs, res = LAEA_CRS, GRID_RES
+        print(f'tile {tile_num}: bounds {np.round(geom.bounds, 4)}  LAEA grid {shape}')
+    else:
+        raise ValueError(f"grid must be 'laea30' or 'native', not {grid!r}")
 
     with rasterio.Env(**GDAL_ENV):
-        domain = domain_from_path(domain_path, transform, shape)
+        if grid == 'native':
+            # the pixels used: the tile's own and, for the slope, their neighbours (2 px margin)
+            near = grow1(grow1(footprint_mask(geom, transform, shape, crs=crs)))
+            domain = subpixel_share(lambda t, s: domain_from_path(domain_path, t, s, crs=crs),
+                                    transform, shape, k, where=near) >= 0.5
+        else:
+            domain = domain_from_path(domain_path, transform, shape)
         print(f'  domain pixels: {domain.sum()}  ({time.time() - t0:.0f}s)')
         if domain.sum() == 0:
             print('  tile is outside the TTE domain; nothing written')
             return None
         # tree cover is used at domain pixels of the tile and, for the slope, their 4 neighbours
-        inside = footprint_mask(geom, transform, shape)
+        inside = footprint_mask(geom, transform, shape, crs=crs)
         need = domain & grow1(inside)
         print(f'  domain pixels in the tile: {need.sum()}')
-        tcc = ts.read_tcc(tcc_source, transform, shape, tcc_year, tcc_options, tcc_paths, emulate_gee, need=need)
+        if grid == 'native':
+            o = ts.parse_options(tcc_options)
+            tcc = tcc_from_path(tcc_paths, transform, shape, band=int(o.get('band', 1)),
+                                scale=float(o.get('scale', 1)), crs=crs)      # same grid: pixels read as they are
+            if 'floor' in o:
+                tcc = ts.zero_floor(tcc, float(o['floor']))
+        else:
+            tcc = ts.read_tcc(tcc_source, transform, shape, tcc_year, tcc_options, tcc_paths, emulate_gee, need=need)
         print(f'  tcc read: {tcc_source} {tcc_year} {tcc_options or ""}  ({time.time() - t0:.0f}s)')
-        occ = water_gsw(transform, shape, gsw_version, emulate_gee=emulate_gee)
+        if grid == 'native':
+            wet = lambda t, s: np.nan_to_num(water_gsw(t, s, gsw_version, emulate_gee=emulate_gee, crs=crs), nan=0) >= WATER_OCC_MIN
+            occ = np.where(subpixel_share(wet, transform, shape, k, where=near) >= 0.5, 100.0, 0.0).astype(np.float32)
+        else:
+            occ = water_gsw(transform, shape, gsw_version, emulate_gee=emulate_gee)
         print(f'  water read  ({time.time() - t0:.0f}s)')
 
-    out = classify(tcc, domain, occ)
+    out = classify(tcc, domain, occ, res=res)
 
     for k in out:
         out[k][~inside] = np.nan
@@ -525,17 +599,24 @@ def run_tile(tile_num, outdir, tcc_source, tcc_year, tcc_options=None, tcc_paths
                 tcc_description=ts.tcc_description(tcc_source, tcc_year, tcc_options),
                 water=f'GSW v{gsw_version} occurrence >= {WATER_OCC_MIN}', domain=domain_path,
                 gee_pyramid_emulation=str(emulate_gee),
+                grid=('tree cover native grid, %.2f m; domain and water by majority of ~30 m sub-pixels' % res
+                      if grid == 'native' else 'north polar LAEA 30 m (TTE_DATA_v201902v2)'),
                 method='Montesano et al. 2020 ERL 15:105019; port of GEE TTE_DATA_v201902v2',
                 classes='; '.join(f'{k}={v}' for k, v in CLASS_NAMES.items()))
-    write_cog(out, transform, out_fn, tags=tags)
+    write_cog(out, transform, out_fn, crs=crs, tags=tags)
     n = np.isfinite(out['tte_classification']).sum()
     print(f'  wrote {out_fn}: {n} classified pixels ({time.time() - t0:.0f}s)')
     if stac_entries is not None:
         import tte_stac
+        grid_props = None if grid == 'laea30' else {
+            'type': 'native', 'crs': ' '.join(t for t in crs.to_proj4().split() if not t.endswith('=True')),
+            'res_m': round(res, 3),
+            'domain': 'pixel in the domain if at least half of its ~30 m sub-pixels are',
+            'water': f'pixel is water if at least half of its ~30 m sub-pixels have GSW occurrence >= {WATER_OCC_MIN}'}
         run_props = tte_stac.run_properties(tile_num, tcc_source, label, tcc_year, tcc_options, tcc_paths,
-                                            gsw_version, domain_path, emulate_gee)
+                                            gsw_version, domain_path, emulate_gee, grid=grid_props)
         stac_entries.append(dict(cog=out_fn, geom=geom, run_props=run_props,
-                                 summary=tte_stac.tile_summary(out, tcc, domain, inside)))
+                                 summary=tte_stac.tile_summary(out, tcc, domain, inside, px_km2=res ** 2 / 1e6)))
     return out_fn
 
 
@@ -562,6 +643,9 @@ def main():
     p.add_argument('--no_gee_emulation', action='store_true',
                    help='read GSW water (and sources that support it) at full resolution everywhere '
                         '(GEE read 2x2 pyramids north of 64.07N)')
+    p.add_argument('--grid', default='laea30', choices=['laea30', 'native'],
+                   help="laea30: the original 30 m polar grid (default); native: classify on the native grid and pixels "
+                        "of the tree cover (the first --tcc_paths raster, or the source's own, e.g. modis_vcf_td)")
     if '--list_sources' in sys.argv:
         sys.exit(print(ts.list_sources()))
     a = p.parse_args()
@@ -575,10 +659,16 @@ def main():
         sys.exit(str(e))
 
     entries = [] if a.write_stac else None
+    failed = []      # a job of several tiles keeps going, publishes the good ones, then fails naming the others
     for tn in [s for s in str(a.tile_num).split(',') if s]:
-        run_tile(int(tn), a.outdir, a.tcc_source, a.tcc_year, a.tcc_options, tcc_paths,
-                 gsw_version=a.gsw_version, domain_path=a.domain_path, tiles_gpkg=a.tiles_gpkg,
-                 out_name=a.out_name, emulate_gee=not a.no_gee_emulation, stac_entries=entries)
+        try:
+            run_tile(int(tn), a.outdir, a.tcc_source, a.tcc_year, a.tcc_options, tcc_paths,
+                     gsw_version=a.gsw_version, domain_path=a.domain_path, tiles_gpkg=a.tiles_gpkg,
+                     out_name=a.out_name, emulate_gee=not a.no_gee_emulation, stac_entries=entries, grid=a.grid)
+        except Exception:
+            import traceback
+            print(f'tile {tn} FAILED:\n' + traceback.format_exc())
+            failed.append(tn)
     if entries:
         # A STAC problem must not fail the job: the COGs are kept (and uploaded by DPS) either way.
         try:
@@ -592,6 +682,8 @@ def main():
             print('  STAC NOT WRITTEN; the COGs are kept. Error:\n' + err)
             with open(os.path.join(a.outdir, 'stac_error.txt'), 'w') as f:
                 f.write(err)
+    if failed:
+        sys.exit(f'{len(failed)} tile(s) failed: {",".join(failed)}')
 
 
 if __name__ == '__main__':

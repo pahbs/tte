@@ -2,7 +2,8 @@
 Helpers for dps/DPS_tte_map.ipynb: what is left to run, cancel queued jobs, submit the rest.
 Only cancel(..., confirm=True) and submit(..., confirm=True) change anything on DPS.
 
-Every submitted job is logged in ~/tte_dps_submissions/<job tag>.csv (tile_num, job_id, submit_time).
+Every submitted job is logged in ~/tte_dps_submissions/<job tag>.csv (tile_num, job_id, submit_time), one row
+per tile: a job that runs several tiles (submit(..., tiles_per_job=n)) has one row for each of its tiles.
 """
 import datetime
 import os
@@ -47,7 +48,10 @@ def find_process(maap, algo, version):
 
 
 def published_tiles(collection, label):
-    """Tiles of this run label in the DPS STAC catalog. Errors are raised: an unread catalog must not look empty."""
+    """Tiles of this run label in the DPS STAC catalog. Errors are raised: an unread catalog must not look empty.
+    collection None: a new algorithm version that has published nothing yet."""
+    if not collection:
+        return set()
     from pystac_client import Client
     s = Client.open(STAC_API).search(collections=[collection], filter_lang='cql2-json', limit=500,
                                      filter={'op': '=', 'args': [{'property': 'tte:tcc_label'}, label]})
@@ -76,7 +80,7 @@ def job_statuses(maap, tag, workers=16):
                 return st
         return GONE if n404 == 3 else 'unknown'
 
-    need = [j for j in log.job_id if j not in cache]
+    need = [j for j in log.job_id.unique() if j not in cache]      # a job of several tiles is asked once
     with ThreadPoolExecutor(workers) as ex:
         got = dict(zip(need, ex.map(ask, need)))
     final = {**cache, **{j: s for j, s in got.items() if s in DONE | ENDED}}
@@ -152,34 +156,42 @@ def cancel(maap, plan, submitted_before=None, confirm=False):
     print(f'cancel requests: {ok} accepted, {len(q) - ok} refused. Accepted is not yet cancelled: re-run the check, do not ask again.')
 
 
-def submit(maap, plan, process_id, params, queue, confirm=False, only=None):
-    """Submit the plan's 'to run' tiles, one job each (only: a few of them). Logs each job as it is sent."""
+def submit(maap, plan, process_id, params, queue, confirm=False, only=None, tiles_per_job=1):
+    """Submit the plan's 'to run' tiles (only: a few of them), tiles_per_job tiles per job (run one after
+    another in the job: worth it when a tile takes seconds, e.g. coarse inputs on their native grid, so that job
+    start-up does not dominate). Logs each job as it is sent, one row per tile."""
     tiles = plan.to_run()
     if only is not None:
         tiles = [t for t in tiles if t in {int(x) for x in only}]
     again = set(read_log(plan.tag).tile_num.iloc[plan.n_log:].astype(int))      # sent since the plan was made
     tiles = [t for t in tiles if t not in again]
+    n = max(1, int(tiles_per_job))
+    groups = [tiles[i:i + n] for i in range(0, len(tiles), n)]
     if not confirm:
-        print(f'NOTHING SUBMITTED: {len(tiles)} tiles would go to {queue}, tag {plan.tag}. Set confirm=True to submit.')
+        print(f'NOTHING SUBMITTED: {len(tiles)} tiles in {len(groups)} jobs ({n} per job) would go to {queue}, '
+              f'tag {plan.tag}. Set confirm=True to submit.')
         return
     os.makedirs(LOG_DIR, exist_ok=True)
     sent, bad, run_bad = 0, [], 0
-    for t in tiles:
+    for g in groups:
         try:
-            j = _json(maap.submit_job(process_id, inputs=dict(params, tile_num=str(t)), queue=queue, tag=plan.tag))
+            j = _json(maap.submit_job(process_id, inputs=dict(params, tile_num=','.join(str(t) for t in g)),
+                                      queue=queue, tag=plan.tag))
         except Exception as e:
             j = {'error': str(e)}
         jid = j.get('jobID') or j.get('id')
         if jid:
             fn = log_file(plan.tag)
-            pd.DataFrame([[t, jid, datetime.datetime.now().isoformat(timespec='seconds')]],
+            now = datetime.datetime.now().isoformat(timespec='seconds')
+            pd.DataFrame([[t, jid, now] for t in g],
                          columns=['tile_num', 'job_id', 'submit_time']).to_csv(fn, mode='a', index=False,
                                                                               header=not os.path.exists(fn))
             sent, run_bad = sent + 1, 0
         else:
-            bad.append((t, str(j)[:150]))
+            bad.append((g[0] if len(g) == 1 else f'{g[0]}..{g[-1]}', str(j)[:150]))
             run_bad += 1
             if run_bad == 5:
                 print('stopped after 5 refusals in a row')
                 break
-    print(f'SUBMITTED {sent} jobs to {queue}, tag {plan.tag}' + (f'; {len(bad)} refused, first: {bad[0]}' if bad else ''))
+    print(f'SUBMITTED {sent} jobs ({n} tiles per job) to {queue}, tag {plan.tag}'
+          + (f'; {len(bad)} refused, first: {bad[0]}' if bad else ''))

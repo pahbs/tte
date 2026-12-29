@@ -40,10 +40,11 @@ COLLECTION_ID = 'tte_map'        # local id; DPS publishes as {username}__run_tt
 COLLECTION_TITLE = 'Taiga-tundra ecotone (TTE) forest structure pattern map'
 COLLECTION_DESCRIPTION = (
     'Forest structure pattern classes of the circumpolar taiga-tundra ecotone, from the spatial pattern of '
-    '30 m tree canopy cover (TCC) inside a bioclimatic TTE domain, following Montesano et al. (2020). '
+    'tree canopy cover (TCC) inside a bioclimatic TTE domain, following Montesano et al. (2020). '
     'Python port of the Google Earth Engine workflow that made TTE_DATA_v201902v2, run on MAAP DPS with '
-    'any TCC input (item properties tte:tcc_source, tte:tcc_options). One item per 1-degree tile; 5-band COG on the original '
-    'north polar Lambert azimuthal equal-area 30 m grid. Code: https://github.com/pahbs/tte')
+    'any TCC input (item properties tte:tcc_source, tte:tcc_options, tte:tcc_product). One item per 1-degree tile; '
+    '5-band COG on the original north polar Lambert azimuthal equal-area 30 m grid, or, for coarse inputs, on the '
+    "input's own grid and pixels (item property tte:grid; e.g. MODIS sinusoidal 231.66 m). Code: https://github.com/pahbs/tte")
 LICENSE = 'CC-BY-4.0'
 DOI = '10.1088/1748-9326/abb2c7'
 CITATION = ('Montesano, P.M., Neigh, C.S.R., Macander, M., Feng, M., Noojipady, P. (2020). The bioclimatic '
@@ -73,8 +74,9 @@ def code_version():
         return os.environ.get('TTE_CODE_VERSION', 'unknown')
 
 
-def tile_summary(out, tcc, domain, inside):
-    """Per-tile numbers for the item (areas in km2 on the equal-area grid)."""
+def tile_summary(out, tcc, domain, inside, px_km2=PX_KM2):
+    """Per-tile numbers for the item (areas in km2; px_km2 = pixel area of the equal-area grid: 30 m LAEA,
+    or e.g. MODIS sinusoidal 231.66 m)."""
     cls = out['tte_classification']
     dom = domain & inside
     n = {k: int(np.sum(cls == k)) for k in tm.CLASS_NAMES}
@@ -84,19 +86,20 @@ def tile_summary(out, tcc, domain, inside):
         mean_abr = float(np.nanmean(out['tte_abruptness'])) if n_cls else None
     groups = {'sparse': [1, 2, 3, 4], 'open': [5, 6, 7, 8], 'intermediate_closed': [9], 'nonforest_edge': [10, 11]}
     return {
-        'tte:domain_km2': round(int(dom.sum()) * PX_KM2, 2),
-        'tte:classified_km2': round(n_cls * PX_KM2, 2),
+        'tte:domain_km2': round(int(dom.sum()) * px_km2, 2),
+        'tte:classified_km2': round(n_cls * px_km2, 2),
         'tte:classified_share_of_domain': round(n_cls / dom.sum(), 4) if dom.any() else None,
         'tte:mean_tcc_domain': None if mean_tcc is None or not np.isfinite(mean_tcc) else round(mean_tcc, 2),
         'tte:mean_abruptness': None if mean_abr is None or not np.isfinite(mean_abr) else round(mean_abr, 3),
-        'tte:class_km2': {tm.CLASS_NAMES[k]: round(v * PX_KM2, 2) for k, v in n.items()},
+        'tte:class_km2': {tm.CLASS_NAMES[k]: round(v * px_km2, 2) for k, v in n.items()},
         'tte:group_share': {g: (round(sum(n[k] for k in ks) / n_cls, 4) if n_cls else None) for g, ks in groups.items()},
     }
 
 
 def run_properties(tile_num, tcc_source, tcc_label, tcc_year, tcc_options, tcc_paths, gsw_version,
-                   domain_path, emulate_gee):
-    """How the tile was made. These (except the code version) make the item id signature."""
+                   domain_path, emulate_gee, grid=None):
+    """How the tile was made. These (except the code version) make the item id signature.
+    grid: None for the 30 m LAEA grid (left out, so those signatures are unchanged), else the native grid (tte:grid)."""
     import tte_tcc_sources as ts
     p = {
         'tte:tile_num': int(tile_num),
@@ -112,6 +115,8 @@ def run_properties(tile_num, tcc_source, tcc_label, tcc_year, tcc_options, tcc_p
     }
     if tcc_paths:
         p['tte:tcc_paths'] = list(tcc_paths)
+    if grid:
+        p['tte:grid'] = grid
     return p
 
 
@@ -123,6 +128,8 @@ def make_item(cog_path, geom_4326, run_props, summary):
     """One STAC Item for one tile COG. geom_4326: the 1-degree tile polygon (lon/lat), the data footprint."""
     item_id = f"tte_{run_props['tte:tcc_label']}_{run_props['tte:tile_num']:07d}_{signature(run_props)}"
     year = run_props['tte:tcc_year']
+    import tte_tcc_sources as ts
+    prod = ts.product(run_props['tte:tcc_source'], year, run_props.get('tte:tcc_options'))
     props = {
         'title': f"TTE map, tile {run_props['tte:tile_num']}, {run_props['tte:tcc_label']}",
         'description': run_props.get('tte:tcc_description', ''),
@@ -131,6 +138,8 @@ def make_item(cog_path, geom_4326, run_props, summary):
         'tte:method': 'Montesano et al. 2020 ERL 15:105019; Python port of GEE TTE_DATA_v201902v2 (lib/tte_map.py)',
         **summary,
     }
+    if prod:
+        props['tte:tcc_product'] = prod          # what the tree cover is (not part of the id signature)
     item = pystac.Item(id=item_id, geometry=mapping(geom_4326), bbox=list(geom_4326.bounds),
                        datetime=datetime(year, 1, 1, tzinfo=timezone.utc), properties=props)
 
@@ -138,9 +147,11 @@ def make_item(cog_path, geom_4326, run_props, summary):
         names = list(src.descriptions)
         crs, shape, transform = src.crs, (src.height, src.width), src.transform
         bounds = list(src.bounds)
+        res = abs(transform.a)
+    item.properties['gsd'] = round(res, 3)
     proj = ProjectionExtension.ext(item, add_if_missing=True)
     proj.code = None
-    proj.wkt2 = crs.to_wkt()
+    proj.wkt2 = crs.to_wkt(version='WKT2_2019')
     proj.shape = list(shape)
     proj.transform = list(transform)[:6]
     proj.bbox = bounds
@@ -161,7 +172,7 @@ def make_item(cog_path, geom_4326, run_props, summary):
                 {'value': k, 'name': f'class_{k}', 'description': tm.CLASS_NAMES[k],
                  'color_hint': tm.CLASS_COLORS[k - 1].lstrip('#').upper()} for k in tm.CLASS_NAMES]
         bands_common.append(b)
-        rb = RasterBand.create(data_type=DataType.FLOAT32, nodata='nan', spatial_resolution=tm.GRID_RES)
+        rb = RasterBand.create(data_type=DataType.FLOAT32, nodata='nan', spatial_resolution=round(res, 3))
         if unit:
             rb.unit = unit
         raster_bands.append(rb)

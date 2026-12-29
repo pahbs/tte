@@ -69,8 +69,10 @@ def _grid(path):
         return s.transform, s.width, s.height, s.crs
 
 
-def build(paths, name, workers=6, chunk=4096, tmp=None, levels=11, out_dir=None):
-    """Join tile COGs that share one grid into <name>.tif; returns its path. Tiles that cross 180 degrees east are wrapped."""
+def build(paths, name, workers=6, chunk=4096, tmp=None, levels=11, out_dir=None, min_overview_m=None):
+    """Join tile COGs that share one grid into <name>.tif; returns its path. Tiles that cross 180 degrees east are wrapped.
+    min_overview_m: no overviews finer than this (m), so coarse maps (e.g. 231 m MODIS) show their own pixels until
+    zoomed far out; None = overviews from 2x, as needed for 30 m maps."""
     t0 = time.time()
     pool = lambda n: ProcessPoolExecutor(n, mp_context=multiprocessing.get_context('spawn'))   # threads crashed GDAL here
     with pool(workers) as ex:
@@ -114,8 +116,9 @@ def build(paths, name, workers=6, chunk=4096, tmp=None, levels=11, out_dir=None)
     env = dict(GDAL_NUM_THREADS='6', COMPRESS_OVERVIEW='DEFLATE', BIGTIFF_OVERVIEW='YES', SPARSE_OK_OVERVIEW='TRUE',
                GDAL_TIFF_OVR_BLOCKSIZE='512', GDAL_CACHEMAX=1500)
     with rasterio.Env(**env), rasterio.open(raw, 'r+') as dst:
-        f = [2 ** i for i in range(1, levels + 1) if max(W, H) / 2 ** i > 200]
-        dst.build_overviews(f, Resampling.nearest)
+        f = [2 ** i for i in range(1, levels + 1) if max(W, H) / 2 ** i > 200 and abs(res) * 2 ** i >= (min_overview_m or 0)]
+        if f:
+            dst.build_overviews(f, Resampling.nearest)
         dst.update_tags(source_tiles=str(len(paths)), tile_nums=json.dumps(sorted(int(re.search(r'(\d+)\.tif$', p)[1]) for p in paths)),
                         built=time.strftime('%Y-%m-%d'), name=name)
     print(f'  overviews ({time.time() - t0:.0f}s)', flush=True)
@@ -180,5 +183,6 @@ def update_page(collection, label, page=None):
     print(page, maps['run']['progress'])
 
 
-if __name__ == '__main__':                            # tte_display.py <name> <file listing the tiles> [folder]
-    build([ln.strip() for ln in open(sys.argv[2]) if ln.strip()], sys.argv[1], out_dir=(sys.argv[3:] or [None])[0])
+if __name__ == '__main__':                            # tte_display.py <name> <file listing the tiles> [folder] [min overview m]
+    build([ln.strip() for ln in open(sys.argv[2]) if ln.strip()], sys.argv[1], out_dir=(sys.argv[3:] or [None])[0],
+          min_overview_m=float(sys.argv[4]) if len(sys.argv) > 4 else None)

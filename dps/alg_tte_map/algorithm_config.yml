@@ -3,14 +3,15 @@
 # builds the container (build_command on base_container_url) and the CWL process from it.
 # Inputs reach run.sh by name: --tile_num 4209 --tcc_source <source> --tcc_year <year> ...
 algorithm_name: run_tte_map
-algorithm_version: tte_map_v1.1          # git tag in code_repository
+algorithm_version: tte_map_v1.2          # git tag in code_repository
 algorithm_description: >-
   Taiga-tundra ecotone (TTE) forest structure pattern map (Montesano et al. 2020, ERL 15:105019)
   for 1-degree tiles, from any tree canopy cover source (tcc_source, tcc_year, tcc_options; the sources
   are listed in lib/tte_tcc_sources.py). Python port of the Google Earth Engine workflow that made
   TTE_DATA_v201902v2.
   Output per tile: a 5-band COG (tte_domain, tte_zones, tte_abruptness, tte_classification, tcc) on
-  the original north polar LAEA 30 m grid, plus STAC metadata for the MAAP DPS STAC catalog.
+  the original north polar LAEA 30 m grid (grid laea30) or on the tree cover's own grid and pixels
+  (grid native, for coarse inputs such as MODIS VCF), plus STAC metadata for the MAAP DPS STAC catalog.
 code_repository: https://github.com/pahbs/tte.git
 run_command: tte/dps/alg_tte_map/run.sh
 build_command: tte/dps/alg_tte_map/build.sh
@@ -33,7 +34,7 @@ inputs:
     type: string
   - name: tcc_source
     label: tree cover source
-    doc: "tree cover source by name (lib/tte_tcc_sources.py SOURCES): hansen, meta_chm, path, above_boreal, gfcc, massey"
+    doc: "tree cover source by name (lib/tte_tcc_sources.py SOURCES): hansen, meta_chm, modis_vcf_td, path, above_boreal, gfcc, massey"
     type: string
   - name: tcc_year
     label: tree cover year
@@ -74,6 +75,12 @@ inputs:
     doc: "true: write catalog.json + STAC items so results are published in the MAAP DPS STAC catalog"
     type: string
     default: 'true'
+
+  - name: grid
+    label: grid
+    doc: "laea30: the original north polar LAEA 30 m grid (tree cover resampled onto it); native: the tree cover's own grid and pixels (tcc_paths, or the source's own rasters, e.g. modis_vcf_td), with the 30 m domain and water put on it by majority"
+    type: string
+    default: laea30
 
 outputs:
   - name: out
