@@ -103,7 +103,9 @@
   .pick { position: absolute; top: 10px; z-index: 950; display: flex; align-items: stretch; background: rgba(17,24,39,.9); color: #fff; border-radius: 6px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.3); max-width: calc(50% - 70px); }
   .pick.off { opacity: .55; }
   .pick > button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 5px 8px; white-space: nowrap; }
-  .pick > button.name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pick > button.name { font-weight: 600; overflow: hidden; min-width: 0; display: flex; align-items: center; gap: 6px; text-align: left; }
+  .pick .nm { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; overflow: hidden; } .pick .nm small { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
+  .pick .nm, .pick .nm small { white-space: nowrap; text-overflow: ellipsis; } .pick .car { opacity: .8; } .pick .sm { display: none; }
   .pick > button.step { padding: 5px 7px; font-size: 16px; line-height: 1; }
   .pick > button:hover:not(:disabled) { background: rgba(255,255,255,.14); }
   .pick > button:disabled { opacity: .3; cursor: default; }
@@ -122,7 +124,9 @@
   .menu .chip.wip { border-style: dashed; }
   .what .prog { color: #92400e; }
   .menu .hd { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: #111827; padding: 6px 8px 8px; margin-bottom: 2px; border-bottom: 1px solid #e5e7eb; }
-  @media (max-width: 640px) { .pick { font-size: 12px; max-width: calc(50% - 40px); } #pickL { left: 48px !important; } #pickR { right: 48px !important; } }
+  .menu .hd span { display: block; font-size: 11.5px; font-weight: 400; color: #6b7280; margin-top: 2px; }
+  @media (max-width: 640px) { .pick { font-size: 12px; max-width: calc(50% - 56px); } #pickL { left: 48px !important; } #pickR { right: 48px !important; }
+    .pick .lg { display: none; } .pick .sm { display: inline; } .pick > button.step:disabled { display: none; } .pick > button.name { padding: 4px 8px; } }
 </style>
 </head>
 <body>
@@ -169,7 +173,7 @@
   <footer><span><b>Contact:</b> <a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></span><span><b>Code:</b> <a href="https://github.com/pahbs/tte">github.com/pahbs/tte</a></span><span><b>Last updated:</b> <span id="updated"></span></span></footer>
 </div>
 <script>
-const CATALOG = [{"id": "gee2010", "source": "Landsat tree cover (boreal-calibrated)", "year": 2010, "res": "30 m", "note": "Landsat tree canopy cover calibrated for the boreal (≥ 2 m tall) in N. America; Hansen et al. 2010 in Eurasia", "label": "2010, from Landsat tree canopy cover calibrated for the boreal (≥ 2 m tall) in N. America and Hansen et al. 2010 Landsat tree cover in Eurasia (the original TTE map)", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/display_reference_c2010_gee_tte_data_v201902v2_nearest.tif", "cite": "Montesano et al. (2020) [1]", "done": true}, {"id": "metachm2020", "source": "Meta canopy height v2", "year": 2020, "res": "30 m", "note": "tree canopy cover estimated from Meta canopy height v2: share of ~1 m pixels ≥ 2 m tall (imagery dates vary)", "label": "2020, from tree canopy cover estimated from Meta canopy height v2 (share of ~1 m pixels ≥ 2 m tall)", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/display_montesano__run_tte_map_13__tte_map_v1.1__metachmv2_2m_20261126T1344.tif", "cite": "This project", "progress": "3,564 of 3,565 tiles as of 2026-11-26", "done": false}];
+const CATALOG = [{"id": "gee2010", "source": "Landsat tree cover", "year": 2010, "res": "30 m", "note": "Landsat tree canopy cover, calibrated for the boreal (trees ≥ 2 m) in North America; Hansen et al. 2010 tree cover in Eurasia. The original TTE map.", "label": "TTE pattern c. 2010, from Landsat tree cover: calibrated for the boreal (trees ≥ 2 m) in North America; Hansen et al. 2010 tree cover in Eurasia (the original TTE map)", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/display_reference_c2010_gee_tte_data_v201902v2_nearest.tif", "cite": "Montesano et al. (2020) [1]", "done": true, "era": "c. 2010", "short": "Landsat"}, {"id": "metachm2020", "source": "WorldView canopy height (Meta)", "year": 2020, "res": "30 m", "note": "Tree cover from Meta’s canopy height v2 (its DINOv3 model applied to Vantor WorldView images): the share of ~1 m pixels with trees ≥ 2 m. Image dates vary.", "label": "TTE pattern c. 2020, from tree cover derived from Meta’s canopy height v2 (DINOv3 model on Vantor WorldView images): the share of ~1 m pixels ≥ 2 m tall; image dates vary", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/display_montesano__run_tte_map_13__tte_map_v1.1__metachmv2_2m_20261126T1344.tif", "cite": "This project", "progress": "3,564 of 3,565 tiles as of 2026-11-26", "done": false, "era": "c. 2020", "short": "WorldView (Meta)"}];
 const DEFAULT = {L: 'gee2010', R: 'metachm2020'};
 const VIEW = {center: [66, 20], zoom: 3};
 const UPDATED = '2026-12-29';
@@ -194,7 +198,7 @@ const tileUrl = (m, domain) => `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png
 const byId = Object.fromEntries(CATALOG.map(m => [m.id, m]));
 const SOURCES = [...new Set(CATALOG.map(m => m.source))];
 const yearsOf = src => CATALOG.filter(m => m.source === src).sort((a, b) => a.year - b.year);
-const title = m => m ? `${m.source} · ${m.year}` : 'None (basemap)';
+const title = m => m ? `TTE pattern ${m.era || m.year} · from ${m.source}` : 'None (basemap)';
 
 const map = L.map('map', {minZoom: 2, maxZoom: 16, worldCopyJump: true}).setView(VIEW.center, VIEW.zoom);
 L.control.scale().addTo(map);
@@ -252,10 +256,10 @@ function renderPick(k) {
   el.innerHTML =
     `<button class="step" data-d="-1" aria-label="Earlier year" ${i > 0 ? '' : 'disabled'}>&lsaquo;</button>` +
     `<button class="name" aria-haspopup="true" aria-expanded="false" title="Choose the tree cover source and year">` +
-      `${m ? esc(m.source) + ' <span class="yr">' + m.year + '</span>' : 'None (basemap)'}${m && m.test ? ' <span class="t">test</span>' : ''} &#9662;</button>` +
+      `${m ? `<span class="nm"><small><span class="lg">TTE pattern · </span>${esc(m.era || String(m.year))}</small><span class="lg">from ${esc(m.source)}</span><span class="sm">${esc(m.short || m.source)}</span></span>` : '<span class="nm"><small>TTE pattern</small>None</span>'}${m && m.test ? ' <span class="t">test</span>' : ''} <span class="car">&#9662;</span></button>` +
     `<button class="step" data-d="1" aria-label="Later year" ${i >= 0 && i < yrs.length - 1 ? '' : 'disabled'}>&rsaquo;</button>` +
-    `<div class="menu" role="menu"><div class="hd">TTE forest structure pattern classification of tree cover, from:</div>` + SOURCES.map(src =>
-      `<div class="row"><div class="src"><b>${esc(src)}</b><span>${esc(yearsOf(src)[0].note || '')}</span></div><div class="yrs">` +
+    `<div class="menu" role="menu"><div class="hd">TTE forest structure pattern<span>One classification, applied to tree cover from different sources and years. Choose the one for this side of the slider.</span></div>` + SOURCES.map(src =>
+      `<div class="row"><div class="src"><b>${esc(yearsOf(src).map(y => y.era || y.year).filter((x, i, a) => a.indexOf(x) === i).join(', '))} · from ${esc(src)}</b><span>${esc(yearsOf(src)[0].note || '')}</span></div><div class="yrs">` +
       yearsOf(src).map(y => `<button class="chip${y.done ? '' : ' wip'}" data-id="${y.id}" aria-pressed="${y.id === side[k].id}" ` +
         `title="${esc(y.label)}${y.progress ? ' (' + esc(y.progress) + ')' : ''}">${y.year}</button>`).join('') + `</div></div>`).join('') +
       `<div class="row"><div class="src"><b>None</b><span>basemap only</span></div><div class="yrs"><button class="chip" data-id="" aria-pressed="${!side[k].id}">off</button></div></div>` +
@@ -328,7 +332,7 @@ map.on('click', e => {
   qFill(e.latlng, 'q-tte', '<div class="q-sec"><div class="q-h">TTE pattern class, 30 m</div><div class="q-wait">Reading…</div></div>');
   Promise.all(ids.map(id => classAt(byId[id], e.latlng).catch(() => ({name: 'Could not be read'})).then(c =>
     `<div class="q-cls"><i style="background:${c.color || 'transparent'};${c.color ? '' : 'border-color:#d1d5db'}"></i><div><b>${esc(c.name)}</b>` +
-    `<span>${esc(byId[id].source)} · ${byId[id].year} · ${where(id)}</span></div></div>`)))
+    `<span>TTE pattern ${esc(byId[id].era || String(byId[id].year))} · from ${esc(byId[id].source)} · ${where(id)}</span></div></div>`)))
     .then(t => qFill(e.latlng, 'q-tte', `<div class="q-sec"><div class="q-h">TTE pattern class, 30 m</div>${t.join('')}</div>`));
 });
 
@@ -521,7 +525,7 @@ map.on('click', e => { if (!map.hasLayer(tccLayer) && !Object.values(tccChg).som
   tccAt(e.latlng).then(t => { if (t.length) qFill(e.latlng, 'q-tcc', t.join('')); }); });
 // ---- end TCC5 ----
 // the table of maps, from the same list
-$('maprows').innerHTML = CATALOG.map(m => `<tr><td>TTE forest structure pattern classification: ${esc(m.source)}, ${m.year}${m.test ? ' (test)' : ''}</td><td>${esc(m.res)}</td>` +
+$('maprows').innerHTML = CATALOG.map(m => `<tr><td>TTE forest structure pattern, ${esc(m.era || String(m.year))}, from ${esc(m.source)}${m.test ? ' (test)' : ''}</td><td>${esc(m.res)}</td>` +
   `<td>${esc(m.label)}</td><td>${esc(m.cite)}</td><td><span class="badge${m.done ? '' : ' wip'}" title="${esc(m.progress || '')}">${m.done ? 'Complete' : 'In progress'}</span></td></tr>`).join('');
 $('updated').textContent = UPDATED;
 
