@@ -176,7 +176,7 @@ const base = {'ESRI gray': esri('Canvas/World_Light_Gray_Base', 16), 'ESRI image
 base['ESRI gray'].addTo(map);
 const treeline = L.geoJSON({type: 'MultiLineString', coordinates: CONTEXT.treeline}, {interactive: false, style: {color: '#111827', weight: 1.5, opacity: .9, dashArray: '6 4'}}).addTo(map);
 const boreal = L.geoJSON({type: 'MultiLineString', coordinates: CONTEXT.boreal}, {interactive: false, style: {color: '#4b5563', weight: 1, opacity: .9}});
-L.control.layers(base, {'CAVM treeline': treeline, 'Boreal extent (ecoregions)': boreal}, {collapsed: true}).addTo(map);
+const layersCtl = L.control.layers(base, {'CAVM treeline': treeline, 'Boreal extent (ecoregions)': boreal}, {collapsed: true}).addTo(map);
 if (L.Control.Geocoder) L.Control.geocoder({position: 'topright', collapsed: true, defaultMarkGeocode: false})
   .on('markgeocode', e => map.setView(e.geocode.center, 9)).addTo(map);
 
@@ -242,6 +242,7 @@ function clip() {
   const size = map.getSize(), nw = map.containerPointToLayerPoint([0, 0]), se = map.containerPointToLayerPoint(size), x = nw.x + size.x * frac;
   map.getPane('left').style.clip = `rect(${nw.y}px,${x}px,${se.y}px,${nw.x}px)`;
   map.getPane('right').style.clip = `rect(${nw.y}px,${se.x}px,${se.y}px,${x}px)`;
+  if (map.getPane('tccL')) { map.getPane('tccL').style.clip = map.getPane('left').style.clip; map.getPane('tccR').style.clip = map.getPane('right').style.clip; }
   $('swipe').style.left = Math.min(99.5, Math.max(.5, 100 * frac)) + '%';
   $('pickL').classList.toggle('off', frac <= 0); $('pickR').classList.toggle('off', frac >= 1);
 }
@@ -289,6 +290,77 @@ map.on('click', e => {
     .then(t => pop.setContent(head + t.join('<br>')));
 });
 
+// ---- TCC5 change sites (tcc.change.map_layer) ----
+const TCC5 = [{"id": "chg_66.694_-117.274_A_m15", "site": "chg_66.694_-117.274", "date": "A", "summer": "2009-08-22", "winter": "2009-04-01", "summer_sat": "GE01", "winter_sat": "WV01", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "blocks_in_extent": 12}, {"id": "chg_66.694_-117.274_B_m15", "site": "chg_66.694_-117.274", "date": "B", "summer": "2018-08-23", "winter": "2019-04-18", "summer_sat": "WV02", "winter_sat": "WV03", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "blocks_in_extent": 12}, {"id": "chg_68.054_-145.119_A_m15", "site": "chg_68.054_-145.119", "date": "A", "summer": "2015-07-23", "winter": "2016-04-25", "summer_sat": "WV02", "winter_sat": "WV02", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "blocks_in_extent": 49}, {"id": "chg_68.054_-145.119_B_m15", "site": "chg_68.054_-145.119", "date": "B", "summer": "2024-07-19", "winter": "2024-04-02", "summer_sat": "WV02", "winter_sat": "WV02", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "blocks_in_extent": 49}, {"id": "chg_71.675_96.136_A_m15", "site": "chg_71.675_96.136", "date": "A", "summer": "2013-07-22", "winter": "2012-04-27", "summer_sat": "WV02", "winter_sat": "WV01", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 12, "blocks_in_extent": 22}, {"id": "chg_71.675_96.136_B_m15", "site": "chg_71.675_96.136", "date": "B", "summer": "2021-07-23", "winter": "2021-04-27", "summer_sat": "GE01", "winter_sat": "WV01", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 11, "blocks_in_extent": 22}, {"id": "chg_66.694_-117.274_change30_m15", "site": "chg_66.694_-117.274", "date": "change30", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change30.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_66.694_-117.274_change5_m15", "site": "chg_66.694_-117.274", "date": "change5", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change5.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_68.054_-145.119_change30_m15", "site": "chg_68.054_-145.119", "date": "change30", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change30.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_68.054_-145.119_change5_m15", "site": "chg_68.054_-145.119", "date": "change5", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change5.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_71.675_96.136_change30_m15", "site": "chg_71.675_96.136", "date": "change30", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change30.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_71.675_96.136_change5_m15", "site": "chg_71.675_96.136", "date": "change5", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change5.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 5 m"}];
+const TCC_STOPS = [[1, [140, 81, 10]], [30, [242, 212, 92]], [100, [26, 125, 43]]];
+function tccColor(v) {
+  let i = 0; while (i < TCC_STOPS.length - 2 && v > TCC_STOPS[i + 1][0]) i++;
+  const [a, ca] = TCC_STOPS[i], [b, cb] = TCC_STOPS[i + 1], t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return ca.map((x, j) => Math.round(x + (cb[j] - x) * t));
+}
+const TCC_CM = (() => { const c = {0: [0, 0, 0, 0]}; for (let v = 1; v <= 100; v++) c[v] = tccColor(v).concat(255);
+  return encodeURIComponent(JSON.stringify(c)); })();
+map.createPane('tccL').style.zIndex = 320; map.createPane('tccR').style.zIndex = 330;
+for (const p of ['tccL', 'tccR']) map.getPane(p).style.pointerEvents = 'none';
+const tccSites = {};
+TCC5.forEach(e => { (tccSites[e.site] = tccSites[e.site] || {site: e.site, lat: e.lat, lon: e.lon, region: e.region})[e.date] = e; });
+const tccBounds = s => { const b = [s.A, s.B].filter(Boolean).map(e => e.bounds);   // the mapped area of either date
+  return [[Math.min(...b.map(x => x[0][0])), Math.min(...b.map(x => x[0][1]))], [Math.max(...b.map(x => x[1][0])), Math.max(...b.map(x => x[1][1]))]]; };
+const tccLayer = L.layerGroup(), tccChg = {change5: L.layerGroup(), change30: L.layerGroup()};
+map.createPane('tccC').style.zIndex = 340; map.getPane('tccC').style.pointerEvents = 'none';
+const TCC_DCM = (() => { const c = {}; for (let v = 0; v <= 200; v++) { const d = v - 100, t = Math.min(1, Math.abs(d) / 30);
+  const to = d < 0 ? [140, 45, 4] : [27, 110, 58];  // loss brown, gain green; |change| under 5 points clear
+  c[v] = Math.abs(d) < 5 ? [0, 0, 0, 0] : [245, 245, 245].map((x, j) => Math.round(x + (to[j] - x) * t)).concat(255); }
+  return encodeURIComponent(JSON.stringify(c)); })();
+for (const s of Object.values(tccSites)) {
+  for (const [k, pane] of [['A', 'tccL'], ['B', 'tccR']]) if (s[k]) tccLayer.addLayer(L.tileLayer(
+    `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&colormap=${TCC_CM}`,
+    {pane, maxZoom: 16, bounds: tccBounds(s), attribution: 'VHR tree cover: this project'}));
+  const d = k => s[k] ? `summer ${s[k].summer}, snow-on ${s[k].winter}` : 'none';
+  tccLayer.addLayer(L.rectangle(tccBounds(s), {color: '#7c2d12', weight: 2, fill: false}));
+  const ol = (s.A || s.B).outline;          // where all four images overlap (the mapped blocks are inside it)
+  if (ol) tccLayer.addLayer(L.geoJSON(ol, {style: {color: '#7c2d12', weight: 1.5, dashArray: '6 5', fill: false}}));
+  for (const k of ['change5', 'change30']) if (s[k]) tccChg[k].addLayer(L.tileLayer(
+    `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&colormap=${TCC_DCM}`,
+    {pane: 'tccC', maxZoom: 16, bounds: tccBounds(s), attribution: 'VHR tree cover change: this project'}));
+  tccLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
+    .bindPopup(`<b>Candidate change site</b> ${esc(s.site)} (${esc(s.region)})<br><b>Left, earlier:</b> ${d('A')}` +
+      `<br><b>Right, later:</b> ${d('B')}<br>5 m tree cover (trees ≥ 2 m), model ${esc((s.A || s.B).model)}, ` +
+      `from WorldView/GeoEye summer + snow-on pairs<br><a href="#" class="tcczoom">Zoom to the site</a>`)
+    .on('popupopen', e => { const a = e.popup.getElement().querySelector('.tcczoom');
+      if (a) a.onclick = ev => { ev.preventDefault(); map.fitBounds(tccBounds(s)); }; }));
+}
+layersCtl.addOverlay(tccLayer, 'VHR tree cover 5 m, change sites (left earlier, right later)');
+layersCtl.addOverlay(tccChg.change5, 'VHR tree cover change, later − earlier, 5 m (green gain, brown loss)');
+layersCtl.addOverlay(tccChg.change30, 'VHR tree cover change, later − earlier, 30 m (green gain, brown loss)');
+const tccLegend = L.control({position: 'bottomright'});
+tccLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
+  d.innerHTML = '<b>VHR tree cover, 5 m</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' +
+    [1, 15, 30, 50, 75, 100].map(v => `rgb(${tccColor(v)}) ${v}%`).join(',') + ')"></div>' +
+    '<div style="display:flex;justify-content:space-between;width:180px"><span>1 %</span><span>30</span><span>100 %</span></div>' +
+    '<div>0 % and no data: clear</div><div>Left of slider: earlier date · right: later</div>'; return d; };
+map.on('overlayadd', e => { if (e.layer === tccLayer) tccLegend.addTo(map); });
+map.on('overlayremove', e => { if (e.layer === tccLayer) tccLegend.remove(); });
+async function tccAt(ll) {
+  const out = [];
+  for (const s of Object.values(tccSites)) {
+    if (!L.latLngBounds(tccBounds(s)).contains(ll)) continue;
+    for (const [k, w] of [['A', 'earlier'], ['B', 'later']]) if (s[k]) {
+      const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
+      const v = r.ok ? (await r.json()).values[0] : null;
+      out.push(`VHR tree cover ${s[k].summer.slice(0, 4)} (${w}): ${v === null || v === 255 ? 'no data' : v + ' %'}`);
+    }
+    for (const [k, r_] of [['change5', '5 m'], ['change30', '30 m']]) if (s[k]) {
+      const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
+      const v = r.ok ? (await r.json()).values[0] : null;
+      out.push(`Change, ${r_}: ${v === null || v === 255 ? 'no data' : (v - 100 > 0 ? '+' : '') + (v - 100) + ' points'}`); }
+  }
+  return out;
+}
+map.on('click', e => { if (!map.hasLayer(tccLayer) && !Object.values(tccChg).some(l => map.hasLayer(l))) return; tccAt(e.latlng).then(t => { if (!t.length) return;
+  const p = map._popup && map._popup.isOpen() ? map._popup : L.popup({maxWidth: 380}).setLatLng(e.latlng).openOn(map);
+  setTimeout(() => p.setContent((p.getContent() || '') + '<br>' + t.join('<br>')), 400); }); });
+// ---- end TCC5 ----
 // the table of maps, from the same list
 $('maprows').innerHTML = CATALOG.map(m => `<tr><td>TTE forest structure pattern classification: ${esc(m.source)}, ${m.year}${m.test ? ' (test)' : ''}</td><td>${esc(m.res)}</td>` +
   `<td>${esc(m.label)}</td><td>${esc(m.cite)}</td><td><span class="badge${m.done ? '' : ' wip'}" title="${esc(m.progress || '')}">${m.done ? 'Complete' : 'In progress'}</span></td></tr>`).join('');
