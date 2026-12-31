@@ -309,9 +309,13 @@ const tccBounds = s => { const b = [s.A, s.B].filter(Boolean).map(e => e.bounds)
   return [[Math.min(...b.map(x => x[0][0])), Math.min(...b.map(x => x[0][1]))], [Math.max(...b.map(x => x[1][0])), Math.max(...b.map(x => x[1][1]))]]; };
 const tccLayer = L.layerGroup(), tccChg = {change5: L.layerGroup(), change30: L.layerGroup()};
 map.createPane('tccC').style.zIndex = 340; map.getPane('tccC').style.pointerEvents = 'none';
-const TCC_DCM = (() => { const c = {}; for (let v = 0; v <= 200; v++) { const d = v - 100, t = Math.min(1, Math.abs(d) / 30);
-  const to = d < 0 ? [140, 45, 4] : [27, 110, 58];  // loss brown, gain green; |change| under 5 points light gray
-  c[v] = Math.abs(d) < 5 ? [240, 240, 240, 255] : [245, 245, 245].map((x, j) => Math.round(x + (to[j] - x) * t)).concat(255); }
+// change colors: loss brown, gain green, darkest at 30 points or more; under 5 points light gray
+function tccDColor(d) {
+  if (Math.abs(d) < 5) return [240, 240, 240];
+  const t = Math.min(1, Math.abs(d) / 30), to = d < 0 ? [140, 45, 4] : [27, 110, 58];
+  return [245, 245, 245].map((x, j) => Math.round(x + (to[j] - x) * t));
+}
+const TCC_DCM = (() => { const c = {}; for (let v = 0; v <= 200; v++) c[v] = tccDColor(v - 100).concat(255);
   return encodeURIComponent(JSON.stringify(c)); })();
 for (const s of Object.values(tccSites)) {
   for (const [k, pane] of [['A', 'tccL'], ['B', 'tccR']]) if (s[k]) tccLayer.addLayer(L.tileLayer(
@@ -345,6 +349,17 @@ tccLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
 map.on('overlayadd', e => { if (e.layer === tccLayer) tccLegend.addTo(map); });
 tccLegend.addTo(map);
 map.on('overlayremove', e => { if (e.layer === tccLayer) tccLegend.remove(); });
+const tccChgLegend = L.control({position: 'bottomright'});
+tccChgLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
+  const g = [-30, -20, -10, -5.01, -4.99, 4.99, 5.01, 10, 20, 30].map(v => `rgb(${tccDColor(v)}) ${(v + 30) / 60 * 100}%`).join(',');
+  d.innerHTML = '<b>VHR tree cover change</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' + g + ')"></div>' +
+    '<div style="position:relative;width:180px;height:16px">' + [[-30, '−30'], [-5, '−5'], [5, '+5'], [30, '+30']].map(([v, t]) =>
+      `<span style="position:absolute;left:${(v + 30) / 60 * 180}px;transform:translateX(${v === -30 ? 0 : v === 30 ? -100 : -50}%)">${t}</span>`).join('') + '</div>' +
+    '<div>points of tree cover, later − earlier</div><div>brown loss · green gain · gray under 5</div>' +
+    '<div>30 or more: darkest · no data: clear</div>'; return d; };
+const tccChgOn = () => Object.values(tccChg).some(l => map.hasLayer(l));
+map.on('overlayadd overlayremove', e => { if (!Object.values(tccChg).includes(e.layer)) return;
+  if (tccChgOn()) tccChgLegend.addTo(map); else tccChgLegend.remove(); });
 async function tccAt(ll) {
   const out = [];
   for (const s of Object.values(tccSites)) {
