@@ -405,7 +405,9 @@ const TCC_CM = (() => { const c = {0: [250, 250, 246, 255], 253: TCC_WATER1.conc
 map.createPane('tccL').style.zIndex = 320; map.createPane('tccR').style.zIndex = 330;
 for (const p of ['tccL', 'tccR']) map.getPane(p).style.pointerEvents = 'none';
 const tccSites = {};
-TCC5.forEach(e => { (tccSites[e.site] = tccSites[e.site] || {site: e.site, lat: e.lat, lon: e.lon, region: e.region})[e.date] = e; });
+const TCC_SUM = {"chg_64.909_-165.216": {"date_A": "2013-08-17", "date_B": "2024-09-01", "km2_both": 46.1, "n30": 50157, "mean_A_30": 8.21, "mean_B_30": 11.36, "diff_median_30": 0.03, "diff_p05_30": -2.1, "diff_p95_30": 22.1, "gain_err_30": 0.0261, "loss_err_30": 0.0015, "gain_rng_30": 0.0082, "loss_rng_30": 0.0001, "err_median_30": 3.0, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00608, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00024, 0.0012, 0.00122, 0.01741], "loss": [0.00074, 2e-05, 8e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00064, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.00295, 0.00078, 0.0011, 0.00132, 0.00185, 0.00279, 0.00365, 0.0052, 0.00796, 0.01186, 0.02985, 0.61306, 0.08011, 0.03629, 0.03114, 0.02365, 0.0204, 0.01772, 0.01398, 0.01186, 0.00923, 0.00865, 0.037]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.58752, 0.13647, 0.06322, 0.06976, 0.04217, 0.05094, 0.04992], "B": [0.54499, 0.12822, 0.06179, 0.06733, 0.04633, 0.06514, 0.08621]}}, "chg_64.743_-165.909": {"date_A": "2016-07-31", "date_B": "2024-09-01", "km2_both": 43.53, "n30": 47533, "mean_A_30": 1.61, "mean_B_30": 3.06, "diff_median_30": 0.03, "diff_p05_30": -0.2, "diff_p95_30": 9.8, "gain_err_30": 0.0202, "loss_err_30": 0.0001, "gain_rng_30": 0.0054, "loss_rng_30": 0.0, "err_median_30": 3.0, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01241, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0004, 0.00154, 0.0013, 0.00459], "loss": [0.0, 2e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.00036, 0.00019, 0.00017, 0.00023, 0.00046, 0.00061, 0.00086, 0.00101, 0.00166, 0.00286, 0.00722, 0.77582, 0.08605, 0.01906, 0.02125, 0.01441, 0.01176, 0.00945, 0.00722, 0.00518, 0.0029, 0.00236, 0.00858]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.83342, 0.09415, 0.02811, 0.02129, 0.01012, 0.00974, 0.00318], "B": [0.73442, 0.13096, 0.04477, 0.04123, 0.01992, 0.02127, 0.00743]}}, "chg_64.973_-164.755": {"date_A": "2014-08-10", "date_B": "2023-09-08", "km2_both": 42.6, "n30": 46451, "mean_A_30": 4.48, "mean_B_30": 4.87, "diff_median_30": 0.0, "diff_p05_30": -3.6, "diff_p95_30": 6.6, "gain_err_30": 0.0154, "loss_err_30": 0.0028, "gain_rng_30": 0.0034, "loss_rng_30": 0.0009, "err_median_30": 3.0, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01218, 0.0, 0.0, 0.0, 0.0, 0.0, 6e-05, 0.00069, 0.00062, 0.00181], "loss": [0.00131, 0.00011, 0.00026, 9e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00101, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.00441, 0.00155, 0.00183, 0.00271, 0.0036, 0.00456, 0.00577, 0.00644, 0.00947, 0.01128, 0.02461, 0.74072, 0.07761, 0.0228, 0.02049, 0.01432, 0.0085, 0.0067, 0.00506, 0.00297, 0.00174, 0.00131, 0.0034]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.76939, 0.09102, 0.03289, 0.03266, 0.01907, 0.02558, 0.02939], "B": [0.70209, 0.12663, 0.0448, 0.04297, 0.02592, 0.03251, 0.02508]}}, "chg_66.694_-117.274": {"date_A": "2009-08-22", "date_B": "2018-08-23", "km2_both": 11.18, "n30": 12143, "mean_A_30": 1.76, "mean_B_30": 2.18, "diff_median_30": 0.14, "diff_p05_30": -0.3, "diff_p95_30": 1.7, "gain_err_30": 0.0035, "loss_err_30": 0.0, "gain_rng_30": 0.0001, "loss_rng_30": 0.0, "err_median_30": 2.8, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00099, 0.00255, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "loss": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00181, 0.01532, 0.87721, 0.0765, 0.01062, 0.00659, 0.00404, 0.00198, 0.00132, 0.00041, 0.00033, 0.00016, 0.0, 0.00016]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.62382, 0.27011, 0.07, 0.03368, 0.00198, 0.00041, 0.0], "B": [0.55102, 0.30948, 0.09619, 0.03895, 0.00362, 0.00066, 8e-05]}}, "chg_68.054_-145.119": {"date_A": "2015-07-23", "date_B": "2024-07-19", "km2_both": 22.38, "n30": 24409, "mean_A_30": 8.17, "mean_B_30": 10.01, "diff_median_30": 1.44, "diff_p05_30": -1.7, "diff_p95_30": 6.5, "gain_err_30": 0.0106, "loss_err_30": 0.0, "gain_rng_30": 0.0008, "loss_rng_30": 0.0, "err_median_30": 22.3, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00574, 0.00479, 0.0, 0.0, 0.0, 0.0, 4e-05, 4e-05, 0.0, 0.0, 0.0], "loss": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.0, 0.0, 0.0, 0.0, 0.0, 4e-05, 0.00016, 0.00086, 0.00336, 0.01426, 0.06215, 0.32963, 0.31738, 0.15531, 0.06805, 0.02659, 0.00742, 0.00307, 0.00074, 0.00012, 0.00016, 8e-05, 0.0]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.13913, 0.20079, 0.28108, 0.34856, 0.02868, 0.00168, 8e-05], "B": [0.08653, 0.15814, 0.24962, 0.44824, 0.05461, 0.00279, 8e-05]}}, "chg_71.675_96.136": {"date_A": "2013-07-22", "date_B": "2021-07-23", "km2_both": 20.59, "n30": 22373, "mean_A_30": 1.14, "mean_B_30": 1.57, "diff_median_30": 0.11, "diff_p05_30": -0.2, "diff_p95_30": 2.3, "gain_err_30": 0.0015, "loss_err_30": 0.0003, "gain_rng_30": 0.0, "loss_rng_30": 0.0, "err_median_30": 3.0, "hist_change": {"edges": [null, -21.0, -19.0, -17.0, -15.0, -13.0, -11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, null], "gain": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00143, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4e-05, 0.0, 0.0], "loss": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00027, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "within": [0.0, 4e-05, 9e-05, 4e-05, 9e-05, 0.00027, 0.00058, 0.00063, 0.00161, 0.00237, 0.01345, 0.82434, 0.12385, 0.02141, 0.00617, 0.00201, 0.00076, 0.0004, 4e-05, 9e-05, 0.0, 0.0, 0.0]}, "hist_cover": {"edges": [0, 1, 5, 10, 20, 30, 50, 100], "A": [0.71989, 0.22286, 0.04143, 0.0135, 0.00192, 0.0004, 0.0], "B": [0.64435, 0.26854, 0.06262, 0.02069, 0.00299, 0.0008, 0.0]}}}, TCC_NAMES = {"chg_64.743_-165.909": {"name": "seward_teller01", "label": "Seward \u00b7 Teller 01"}, "chg_64.909_-165.216": {"name": "seward_kougarok02", "label": "Seward \u00b7 Kougarok 02"}, "chg_64.973_-164.755": {"name": "seward_kougarok01", "label": "Seward \u00b7 Kougarok 01"}, "chg_68.054_-145.119": {"name": "brooks_arcticvillage01", "label": "Brooks Range \u00b7 Arctic Village 01"}, "chg_66.694_-117.274": {"name": "greatbear_ne01", "label": "Great Bear Lake \u00b7 northeast 01"}, "chg_71.675_96.136": {"name": "taymyr_kheta01", "label": "Taymyr \u00b7 Kheta-Khatanga 01"}};     // per-site change summary (change_analysis); site names (site_names.csv)
+TCC5.forEach(e => { (tccSites[e.site] = tccSites[e.site] || {site: e.site, lat: e.lat, lon: e.lon, region: e.region,
+  name: (TCC_NAMES[e.site] || {}).name, label: (TCC_NAMES[e.site] || {}).label, sum: TCC_SUM[e.site]})[e.date] = e; });
 const tccBounds = s => { const b = [s.A, s.B].filter(Boolean).map(e => e.bounds);   // the mapped area of either date
   return [[Math.min(...b.map(x => x[0][0])), Math.min(...b.map(x => x[0][1]))], [Math.max(...b.map(x => x[1][0])), Math.max(...b.map(x => x[1][1]))]]; };
 const tccSiteLayer = L.layerGroup(), tccLayer = L.layerGroup(), tccChg = {change5: L.layerGroup(), change30: L.layerGroup()};
@@ -437,20 +439,80 @@ const TCC_SAT = {WV01: 'WorldView-1', WV02: 'WorldView-2', WV03: 'WorldView-3', 
 const tccDay = t => { const d = new Date(String(t).slice(0, 10) + 'T12:00:00Z');
   return isNaN(d) ? '—' : d.toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };
 const tccLL = (la, lo) => `${Math.abs(la).toFixed(2)}° ${la >= 0 ? 'N' : 'S'}, ${Math.abs(lo).toFixed(2)}° ${lo >= 0 ? 'E' : 'W'}`;
+const tccPct = (x, d = 1) => `${(100 * x).toFixed(d)} %`;
+const tccSgn = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}`;
+// a column chart in SVG: groups of bars (one per series), each bar a stack of parts; bars far taller than the rest are
+// cut at the top with their value written above, so the small bars stay readable
+function tccBars({W = 312, H = 92, groups, series, xlab, tick}) {
+  const top = 18, bot = 26, n = groups.length, gw = W / n, nb = series.length;
+  const tot = groups.map(g => g.bars.map(b => b.parts.reduce((x, y) => x + y, 0)));
+  const flat = tot.flat().sort((x, y) => y - x), cap = flat[0] > 2.2 * (flat[nb] || flat[1] || 1e-9) ? (flat[nb] || flat[1]) * 1.5 : flat[0] || 1e-9;
+  const nice = (() => { const v = cap * 0.8, p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].map(k => k * p).filter(k => k <= v).pop() || p; })();
+  const y = v => Math.min(H, v / cap * H);
+  let g = `<line x1="0" x2="${W}" y1="${top + H - y(nice)}" y2="${top + H - y(nice)}" stroke="#eef0f2"/>` +
+    (Math.max(...tot[n - 1]) <= Math.max(...tot[0])         // the gridline's label on the side with the shorter end bar
+      ? `<text x="${W}" y="${top + H - y(nice) - 3}" text-anchor="end" class="tx">` : `<text x="0" y="${top + H - y(nice) - 3}" class="tx">`) +
+    `${(100 * nice).toFixed(nice < 0.01 ? 1 : 0)} %</text>`;
+  groups.forEach((gr, i) => {
+    const bw = Math.min(24, (gw - 2) / nb - (nb > 1 ? 1 : 0)), caps = [];
+    gr.bars.forEach((b, k) => {
+      const x = i * gw + (gw - nb * bw - (nb - 1) * 2) / 2 + k * (bw + 2);
+      let base = 0, rects = '';
+      b.parts.forEach((v, pi) => { if (!v) return; const h0 = y(base), h1 = y(base + v);
+        if (h1 - h0 > 0.4) rects += `<rect x="${x}" y="${top + H - h1}" width="${bw}" height="${Math.max(0.6, h1 - h0 - (base > 0 ? 1 : 0))}" fill="${series[k].colors[pi]}" rx="${pi === b.parts.length - 1 || !b.parts.slice(pi + 1).some(Boolean) ? 1.5 : 0}"/>`;
+        base += v; });
+      if (tot[i][k] > cap) { rects += `<rect x="${x - 1}" y="${top + 5}" width="${bw + 2}" height="2.5" fill="#fff"/>`; caps.push(Math.round(100 * tot[i][k])); }
+      g += `<g class="hb"><title>${b.tip}</title><rect x="${i * gw}" y="${top}" width="${gw}" height="${H}" fill="transparent"/>${rects}</g>`;
+    });
+    if (caps.length) g += `<text x="${i * gw + gw / 2}" y="${top - 4}" text-anchor="middle" class="tv">${caps.join(' · ')} %</text>`;   // one label per group: no collisions
+    if (gr.tick !== undefined) g += `<text x="${i * gw + gw / 2}" y="${top + H + 13}" text-anchor="middle" class="tx">${gr.tick}</text>`;
+  });
+  g += `<line x1="0" x2="${W}" y1="${top + H + 0.5}" y2="${top + H + 0.5}" stroke="#d1d5db"/>` +
+    `<text x="${W / 2}" y="${top + H + 25}" text-anchor="middle" class="tx">${xlab}</text>`;
+  return `<svg class="tp-svg" viewBox="0 0 ${W} ${top + H + bot + 2}" width="100%" role="img">${g}</svg>`;
+}
+function tccSummary(s) {
+  const m = s.sum; if (!m || !m.hist_change) return '';
+  const ya = String(m.date_A).slice(0, 4), yb = String(m.date_B).slice(0, 4);
+  const hc = m.hist_change, e = hc.edges, G = '#1b6e3a', Lc = '#8c2d04', N = '#a3abb5';
+  const lab = k => e[k] === null ? `${tccSgn(e[k + 1])} or less` : e[k + 1] === null ? `${tccSgn(e[k])} or more` : `${tccSgn(e[k])} to ${tccSgn(e[k + 1])}`;
+  const groups = hc.gain.map((g, k) => { const c = e[k] === null ? null : e[k + 1] === null ? null : (e[k] + e[k + 1]) / 2;
+    return {tick: c !== null && c % 10 === 0 ? tccSgn(c) : '',
+      bars: [{parts: [hc.loss[k], g, hc.within[k]],
+        tip: `${lab(k)} points: ${tccPct(g + hc.loss[k] + hc.within[k])} of cells` + (g + hc.loss[k] ? ` (${tccPct(g + hc.loss[k])} confident)` : '')}]}; });
+  const chgSvg = tccBars({groups, xlab: 'change in tree cover, points (later − earlier)', series: [{colors: [Lc, G, N]}]});
+  const hv = m.hist_cover, ce = hv.edges;
+  const cg = hv.A.map((a, k) => ({tick: k === ce.length - 2 ? `${ce[k]}+` : `${ce[k]}–${ce[k + 1]}`,
+    bars: [{parts: [a], tip: `${ya} · ${ce[k]}–${ce[k + 1]} % cover: ${tccPct(a)} of cells`},
+           {parts: [hv.B[k]], tip: `${yb} · ${ce[k]}–${ce[k + 1]} % cover: ${tccPct(hv.B[k])} of cells`}]}));
+  const covSvg = tccBars({groups: cg, xlab: 'tree cover, % (each 30 m cell)', series: [{colors: ['#257de0']}, {colors: ['#00b894']}]});
+  const sw = (c, t) => `<span class="sw"><i style="background:${c}"></i>${t}</span>`;
+  return `<div class="tp-tiles">` +
+      `<div><div class="tp-k">Mean tree cover</div><div class="tp-v">${m.mean_A_30.toFixed(1)} → ${m.mean_B_30.toFixed(1)}<small> %</small></div></div>` +
+      `<div><div class="tp-k">Confident gain</div><div class="tp-v tp-g">${tccPct(m.gain_err_30)}</div><div class="tp-s">of 30 m cells</div></div>` +
+      `<div><div class="tp-k">Confident loss</div><div class="tp-v tp-l">${tccPct(m.loss_err_30)}</div><div class="tp-s">of 30 m cells</div></div></div>` +
+    `<div class="tp-line">Median change ${tccSgn(m.diff_median_30)} points · 90 % of cells between ${tccSgn(m.diff_p05_30)} and ${tccSgn(m.diff_p95_30)} · ${m.km2_both} km² mapped</div>` +
+    `<div class="tp-ch"><div class="tp-ct">Change at each 30 m cell</div>${chgSvg}` +
+      `<div class="tp-lg">${sw(G, 'confident gain')}${sw(Lc, 'confident loss')}${sw(N, 'within the error')}</div></div>` +
+    `<div class="tp-ch"><div class="tp-ct">Tree cover of the 30 m cells</div>${covSvg}` +
+      `<div class="tp-lg">${sw('#257de0', `${ya} · earlier`)}${sw('#00b894', `${yb} · later`)}</div></div>` +
+    `<div class="tp-def"><b>Confident</b>: the change is larger than both dates' 90 % ranges combined (a test that assumes the two dates' errors are independent). Hover a bar for its numbers.</div>`;
+}
 function tccPopup(s) {
   const yr = k => s[k] ? String(s[k].summer).slice(0, 4) : '—', e = s.A || s.B;
   const span = s.A && s.B ? +yr('B') - +yr('A') : null;
   const col = (k, side) => `<div class="tp-col"><div class="tp-k">${side}</div><div class="tp-yr">${yr(k)}</div>` +
-    (s[k] ? `<div class="tp-row"><span>Summer</span>${tccDay(s[k].summer)}<i>${esc(TCC_SAT[s[k].summer_sat] || s[k].summer_sat || '')}</i></div>` +
-            `<div class="tp-row"><span>Snow-on</span>${tccDay(s[k].winter)}<i>${esc(TCC_SAT[s[k].winter_sat] || s[k].winter_sat || '')}</i></div>`
+    (s[k] ? `<div class="tp-row"><span>Summer</span>${tccDay(s[k].summer)} · ${esc(TCC_SAT[s[k].summer_sat] || s[k].summer_sat || '')}</div>` +
+            `<div class="tp-row"><span>Snow-on</span>${tccDay(s[k].winter)} · ${esc(TCC_SAT[s[k].winter_sat] || s[k].winter_sat || '')}</div>`
           : '<div class="tp-row">not mapped</div>') + '</div>';
   return `<div class="tp-head"><div><div class="tp-eyebrow">Fine-scale change site</div>` +
-    `<div class="tp-title">${esc(s.region)} · ${tccLL(s.lat, s.lon)}</div></div>` +
+    `<div class="tp-title">${esc(s.label || s.region)}</div>` +
+    `<div class="tp-where">${s.label ? esc(s.region) + ' · ' : ''}${tccLL(s.lat, s.lon)}${s.name ? ` · <span class="tp-id">${esc(s.name)}</span>` : ''}</div></div>` +
     (typeof Globe !== 'undefined' ? `<canvas class="tp-globe" aria-label="Globe marking where the site is"></canvas>` : '') + `</div>` +
     (span !== null ? `<div class="tp-span"><b>${yr('A')} → ${yr('B')}</b> <span>${span} years apart</span></div>` : '') +
-    `<div class="tp-cols">${col('A', 'Earlier · left of slider')}${col('B', 'Later · right of slider')}</div>` +
-    `<div class="tp-note">Tree cover: share of each 5 m cell under trees at least 2 m tall, ` +
-    `model ${esc(e.model)}${e.blocks ? ` · about ${Math.round(e.blocks * 0.98)} km² mapped` : ''}</div>` +
+    tccSummary(s) +
+    `<details class="tp-img"><summary>Images and model</summary><div class="tp-cols">${col('A', 'Earlier · left of slider')}${col('B', 'Later · right of slider')}</div>` +
+    `<div class="tp-note">Tree cover: share of each 5 m cell under trees at least 2 m tall, model ${esc(e.model)}</div></details>` +
     `<a href="#" class="tcczoom">Zoom to the site →</a>`;
 }
 (() => { const st = document.createElement('style'); st.textContent = `
@@ -483,7 +545,19 @@ function tccPopup(s) {
 .qpop .q-wait { color: #6b7280; }
 .tccpop .leaflet-popup-content { margin: 14px 16px; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; }
 .tccpop .tp-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7c2d12; }
-.tccpop .tp-title { font-size: 15px; font-weight: 600; margin: 2px 0 8px; }
+.tccpop .tp-title { font-size: 16px; font-weight: 700; margin: 2px 0 1px; line-height: 1.25; }
+.tccpop .tp-where { font-size: 11.5px; color: #6b7280; margin-bottom: 6px; } .tccpop .tp-id { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; }
+.tccpop .tp-tiles { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; padding: 10px 0 4px; }
+.tccpop .tp-v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; } .tccpop .tp-v small { font-size: 12px; font-weight: 500; color: #6b7280; }
+.tccpop .tp-g { color: #1b6e3a; } .tccpop .tp-l { color: #8c2d04; } .tccpop .tp-s { font-size: 10.5px; color: #6b7280; }
+.tccpop .tp-line { font-size: 11.5px; color: #374151; padding: 2px 0 8px; border-bottom: 1px solid #e5e7eb; }
+.tccpop .tp-ch { padding-top: 10px; } .tccpop .tp-ct { font-size: 12px; font-weight: 600; color: #111827; }
+.tccpop .tp-svg { display: block; overflow: visible; margin-top: 2px; } .tccpop .tp-svg .tx { font-size: 9.5px; fill: #6b7280; } .tccpop .tp-svg .tv { font-size: 9.5px; fill: #111827; font-weight: 600; }
+.tccpop .tp-svg .hb:hover rect:not([fill="transparent"]) { opacity: .75; }
+.tccpop .tp-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: #374151; margin-top: 2px; }
+.tccpop .tp-lg .sw i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.tccpop .tp-def { font-size: 10.5px; color: #6b7280; margin-top: 8px; line-height: 1.4; } .tccpop .tp-def b { color: #374151; }
+.tccpop details.tp-img { margin-top: 8px; border-top: 1px solid #e5e7eb; padding-top: 6px; } .tccpop details.tp-img summary { cursor: pointer; font-size: 12px; font-weight: 600; color: #374151; }
 .tccpop .tp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .tccpop .tp-globe { width: 56px; height: 56px; flex: none; border-radius: 50%; margin: -2px 0 4px; }
 :root { --globe-sea: #f3f2ee; --globe-land: #c9c8c0; --globe-grat: #a8a79f; --globe-rim: #c3c2b7; --globe-dot: #7c2d12; --globe-dot-ring: #ffffff; }
@@ -510,7 +584,7 @@ for (const s of Object.values(tccSites)) {
     `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&v=${s[k].ver || ''}&colormap=${TCC_DCM}`,
     {pane: 'tccC', maxZoom: 16, bounds: tccBounds(s), attribution: '5 m tree cover change: this project'}));
   tccSiteLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
-    .bindPopup(tccPopup(s), {className: 'tccpop', maxWidth: 320, minWidth: 260})
+    .bindPopup(tccPopup(s), {className: 'tccpop', maxWidth: 360, minWidth: 340, maxHeight: 620})
     .on('popupopen', e => { const a = e.popup.getElement().querySelector('.tcczoom'), g = e.popup.getElement().querySelector('.tp-globe');
       if (g) Globe.draw(g, s.lon, s.lat);
       if (a) a.onclick = ev => { ev.preventDefault(); map.fitBounds(tccBounds(s)); }; }));
