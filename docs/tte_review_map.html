@@ -314,7 +314,7 @@ const tccSites = {};
 TCC5.forEach(e => { (tccSites[e.site] = tccSites[e.site] || {site: e.site, lat: e.lat, lon: e.lon, region: e.region})[e.date] = e; });
 const tccBounds = s => { const b = [s.A, s.B].filter(Boolean).map(e => e.bounds);   // the mapped area of either date
   return [[Math.min(...b.map(x => x[0][0])), Math.min(...b.map(x => x[0][1]))], [Math.max(...b.map(x => x[1][0])), Math.max(...b.map(x => x[1][1]))]]; };
-const tccLayer = L.layerGroup(), tccChg = {change5: L.layerGroup(), change30: L.layerGroup()};
+const tccSiteLayer = L.layerGroup(), tccLayer = L.layerGroup(), tccChg = {change5: L.layerGroup(), change30: L.layerGroup()};
 map.createPane('tccC').style.zIndex = 340; map.getPane('tccC').style.pointerEvents = 'none';
 // change colors: loss brown, gain green, darkest at 30 points or more; under 5 points light gray
 function tccDColor(d) {
@@ -329,23 +329,24 @@ for (const s of Object.values(tccSites)) {
     `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&colormap=${TCC_CM}`,
     {pane, maxZoom: 16, bounds: tccBounds(s), attribution: '5 m tree cover: this project'}));
   const d = k => s[k] ? `summer ${s[k].summer}, snow-on ${s[k].winter}` : 'none';
-  tccLayer.addLayer(L.rectangle(tccBounds(s), {color: '#7c2d12', weight: 2, fill: false}));
+  tccSiteLayer.addLayer(L.rectangle(tccBounds(s), {color: '#7c2d12', weight: 2, fill: false}));
   const ol = (s.A || s.B).outline;          // where all four images overlap (the mapped blocks are inside it)
-  if (ol) tccLayer.addLayer(L.geoJSON(ol, {style: {color: '#7c2d12', weight: 1.5, dashArray: '6 5', fill: false}}));
+  if (ol) tccSiteLayer.addLayer(L.geoJSON(ol, {style: {color: '#7c2d12', weight: 1.5, dashArray: '6 5', fill: false}}));
   for (const k of ['change5', 'change30']) if (s[k]) tccChg[k].addLayer(L.tileLayer(
     `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&colormap=${TCC_DCM}`,
     {pane: 'tccC', maxZoom: 16, bounds: tccBounds(s), attribution: '5 m tree cover change: this project'}));
-  tccLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
+  tccSiteLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
     .bindPopup(`<b>Fine-scale change site</b> ${esc(s.site)} (${esc(s.region)})<br><b>Left, earlier:</b> ${d('A')}` +
       `<br><b>Right, later:</b> ${d('B')}<br>5 m tree cover (trees ≥ 2 m), model ${esc((s.A || s.B).model)}, ` +
       `from WorldView/GeoEye summer + snow-on pairs<br><a href="#" class="tcczoom">Zoom to the site</a>`)
     .on('popupopen', e => { const a = e.popup.getElement().querySelector('.tcczoom');
       if (a) a.onclick = ev => { ev.preventDefault(); map.fitBounds(tccBounds(s)); }; }));
 }
-layersCtl.addOverlay(tccLayer, 'Fine-scale change sites: tree cover, 5 m (left earlier, right later)');
-layersCtl.addOverlay(tccChg.change5, 'Fine-scale change sites: tree cover change, 5 m');
-layersCtl.addOverlay(tccChg.change30, 'Fine-scale change sites: tree cover change, 30 m');
-tccLayer.addTo(map);   // the site markers and the two dates on from the start
+layersCtl.addOverlay(tccSiteLayer, 'Fine-scale change sites');          // markers, mapped area, image overlap
+layersCtl.addOverlay(tccLayer, 'Tree cover, 5 m (left earlier, right later)');
+layersCtl.addOverlay(tccChg.change5, 'Tree cover change, 5 m');
+layersCtl.addOverlay(tccChg.change30, 'Tree cover change, 30 m');
+tccSiteLayer.addTo(map); tccLayer.addTo(map);   // the sites and the two dates on from the start
 const tccLegend = L.control({position: 'bottomright'});
 tccLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
   d.innerHTML = '<b>Fine-scale change sites: tree cover, 5 m</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' +
