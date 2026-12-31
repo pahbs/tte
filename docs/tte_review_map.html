@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circumpolar Taiga–Tundra Ecotone: review map</title>
+<title>Circumpolar taiga-tundra ecotone: structure, pattern, and change</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
@@ -20,6 +20,7 @@
   .eyebrow { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
   h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
   .dek { margin: 8px 0 0; max-width: 72ch; font-size: 16px; line-height: 1.45; color: var(--ink2); }
+  ul.kinds { padding-left: 20px; margin-top: 4px; } ul.kinds li { margin: 4px 0; } ul.kinds b { color: var(--ink); }
   .caveat { margin: 10px 0 0; max-width: 72ch; padding: 8px 12px 9px; border-left: 3px solid #d97706; border-radius: 0 6px 6px 0; background: #fffbeb; }
   .caveat .pill { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
   .caveat p { margin: 5px 0 0; font-size: 14.5px; line-height: 1.45; font-weight: 500; color: #78350f; }
@@ -103,11 +104,15 @@
   <header>
     <div>
       <p class="eyebrow">Review map &middot; NASA Arctic/Boreal Vulnerability Experiment (ABoVE)</p>
-      <h1>Circumpolar Taiga-Tundra Ecotone</h1>
-      <p class="dek">Forest structure pattern across the taiga-tundra ecotone. Each map is the same TTE forest structure pattern classification of tree canopy cover, from a different source dataset and year.</p>
+      <h1>Circumpolar taiga-tundra ecotone: structure, pattern, and change</h1>
+      <p class="dek">Two kinds of maps, at two scales:</p>
+      <ul class="dek kinds">
+        <li><b>TTE pattern maps, 30 m, ecotone-wide.</b> Each is the same TTE forest structure pattern classification of tree canopy cover, from a different tree cover source and year. Chosen with the pickers on either side of the slider.</li>
+        <li><b>Repeat VHR sites, 5 m, a few small sites.</b> Places imaged by commercial very high resolution (VHR, about 0.5 m) satellites in late summer and with snow on the ground, at two dates 5 to 15 years apart. Tree cover (trees at least 2 m tall) at 5 m at each date, from a model trained on airborne lidar, and its change; open water is mapped from the same images and left out. Yellow dots on the map; layers in the layer menu.</li>
+      </ul>
       <div class="caveat">
         <span class="pill">Preliminary</span>
-        <p>Differences in these maps are largely related to the data sources used, not temporal change. This preliminary, unverified comparison is for open exploration of these differences.</p>
+        <p>Differences between the TTE pattern maps are largely related to the data sources used, not temporal change. The repeat VHR sites are a first test: their change maps are unverified, and how much of a difference comes from the images alone (sensor, snow, sun) is not yet measured. Both are for open exploration.</p>
       </div>
       <p class="byline"><b>Paul Montesano, PhD</b> &middot; NASA Goddard Space Flight Center &middot; Earth System Science Interdisciplinary Center, University of Maryland-College Park</p>
     </div>
@@ -127,6 +132,7 @@
     <thead><tr><th style="width:24%">Dataset / Layer</th><th style="width:11%">Resolution</th><th style="width:36%">Description</th><th style="width:18%">Citation</th><th>Status</th></tr></thead>
     <tbody id="maprows"></tbody>
     <tbody>
+      <tr><td>Repeat VHR sites: tree cover and change</td><td>5 m (change also 30 m)</td><td>Share of each 5 m cell covered by trees at least 2 m tall, at two dates, from summer and snow-on WorldView and GeoEye image pairs, with a seasonal canopy model (M15) trained on airborne lidar in Alaska, Canada and Norway; change is later minus earlier. Open water is mapped from the same images and shown apart. Three test sites.</td><td>This project, in preparation</td><td><span class="badge">Preliminary</span></td></tr>
       <tr><td>CAVM northern treeline</td><td>Vector line</td><td>Dashed line: northern limit of trees from the Circumpolar Arctic Vegetation Map, for context.</td><td>CAVM Team (2003); Walker et al. (2005) [2]</td><td><span class="badge">Complete</span></td></tr>
     </tbody></table></div>
   <div class="refs">
@@ -299,7 +305,8 @@ function tccColor(v) {
   return ca.map((x, j) => Math.round(x + (cb[j] - x) * t));
 }
 // 0 %: a near-white, so the TTE maps do not show through inside a site
-const TCC_CM = (() => { const c = {0: [250, 250, 246, 255]}; for (let v = 1; v <= 100; v++) c[v] = tccColor(v).concat(255);
+const TCC_WATER = [158, 202, 225], TCC_WATER1 = [186, 160, 214];   // open water; water at one date only (change maps)
+const TCC_CM = (() => { const c = {0: [250, 250, 246, 255], 254: TCC_WATER.concat(255)}; for (let v = 1; v <= 100; v++) c[v] = tccColor(v).concat(255);
   return encodeURIComponent(JSON.stringify(c)); })();
 map.createPane('tccL').style.zIndex = 320; map.createPane('tccR').style.zIndex = 330;
 for (const p of ['tccL', 'tccR']) map.getPane(p).style.pointerEvents = 'none';
@@ -315,7 +322,7 @@ function tccDColor(d) {
   const t = Math.min(1, Math.abs(d) / 30), to = d < 0 ? [140, 45, 4] : [27, 110, 58];
   return [245, 245, 245].map((x, j) => Math.round(x + (to[j] - x) * t));
 }
-const TCC_DCM = (() => { const c = {}; for (let v = 0; v <= 200; v++) c[v] = tccDColor(v - 100).concat(255);
+const TCC_DCM = (() => { const c = {253: TCC_WATER.concat(255), 254: TCC_WATER1.concat(255)}; for (let v = 0; v <= 200; v++) c[v] = tccDColor(v - 100).concat(255);
   return encodeURIComponent(JSON.stringify(c)); })();
 for (const s of Object.values(tccSites)) {
   for (const [k, pane] of [['A', 'tccL'], ['B', 'tccR']]) if (s[k]) tccLayer.addLayer(L.tileLayer(
@@ -329,22 +336,24 @@ for (const s of Object.values(tccSites)) {
     `${TITILER}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(s[k].url)}&bidx=1&colormap=${TCC_DCM}`,
     {pane: 'tccC', maxZoom: 16, bounds: tccBounds(s), attribution: 'VHR tree cover change: this project'}));
   tccLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
-    .bindPopup(`<b>Candidate change site</b> ${esc(s.site)} (${esc(s.region)})<br><b>Left, earlier:</b> ${d('A')}` +
+    .bindPopup(`<b>Repeat VHR site</b> ${esc(s.site)} (${esc(s.region)})<br><b>Left, earlier:</b> ${d('A')}` +
       `<br><b>Right, later:</b> ${d('B')}<br>5 m tree cover (trees ≥ 2 m), model ${esc((s.A || s.B).model)}, ` +
       `from WorldView/GeoEye summer + snow-on pairs<br><a href="#" class="tcczoom">Zoom to the site</a>`)
     .on('popupopen', e => { const a = e.popup.getElement().querySelector('.tcczoom');
       if (a) a.onclick = ev => { ev.preventDefault(); map.fitBounds(tccBounds(s)); }; }));
 }
-layersCtl.addOverlay(tccLayer, 'VHR tree cover 5 m, change sites (left earlier, right later)');
-layersCtl.addOverlay(tccChg.change5, 'VHR tree cover change, later − earlier, 5 m (green gain, brown loss)');
-layersCtl.addOverlay(tccChg.change30, 'VHR tree cover change, later − earlier, 30 m (green gain, brown loss)');
+layersCtl.addOverlay(tccLayer, 'Repeat VHR sites: tree cover, 5 m (left earlier, right later)');
+layersCtl.addOverlay(tccChg.change5, 'Repeat VHR sites: tree cover change, 5 m');
+layersCtl.addOverlay(tccChg.change30, 'Repeat VHR sites: tree cover change, 30 m');
 tccLayer.addTo(map);   // the site markers and the two dates on from the start
 const tccLegend = L.control({position: 'bottomright'});
 tccLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
-  d.innerHTML = '<b>VHR tree cover, 5 m</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' +
+  d.innerHTML = '<b>Repeat VHR sites: tree cover, 5 m</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' +
     [1, 5, 10, 20, 30, 45, 60, 100].map(v => `rgb(${tccColor(v)}) ${v}%`).join(',') + ')"></div>' +
     '<div style="display:flex;justify-content:space-between;width:180px"><span>1 %</span><span>10</span><span>30</span><span>60</span><span>100 %</span></div>' +
-    '<div>0 %: near-white · no data: clear</div><div>Left of slider: earlier date · right: later</div>' +
+    '<div>0 %: near-white · no data: clear</div>' +
+    `<div><i style="display:inline-block;width:12px;height:12px;vertical-align:-1px;background:rgb(${TCC_WATER})"></i> open water (from the same images)</div>` +
+    '<div>Left of slider: earlier date · right: later</div>' +
     '<div><b>Change</b> (layer menu): green gain, brown loss, gray under 5 points</div>'; return d; };
 map.on('overlayadd', e => { if (e.layer === tccLayer) tccLegend.addTo(map); });
 tccLegend.addTo(map);
@@ -352,11 +361,13 @@ map.on('overlayremove', e => { if (e.layer === tccLayer) tccLegend.remove(); });
 const tccChgLegend = L.control({position: 'bottomright'});
 tccChgLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
   const g = [-30, -20, -10, -5.01, -4.99, 4.99, 5.01, 10, 20, 30].map(v => `rgb(${tccDColor(v)}) ${(v + 30) / 60 * 100}%`).join(',');
-  d.innerHTML = '<b>VHR tree cover change</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' + g + ')"></div>' +
+  d.innerHTML = '<b>Repeat VHR sites: tree cover change</b><div style="width:180px;height:12px;margin:4px 0;background:linear-gradient(90deg,' + g + ')"></div>' +
     '<div style="position:relative;width:180px;height:16px">' + [[-30, '−30'], [-5, '−5'], [5, '+5'], [30, '+30']].map(([v, t]) =>
       `<span style="position:absolute;left:${(v + 30) / 60 * 180}px;transform:translateX(${v === -30 ? 0 : v === 30 ? -100 : -50}%)">${t}</span>`).join('') + '</div>' +
     '<div>points of tree cover, later − earlier</div><div>brown loss · green gain · gray under 5</div>' +
-    '<div>30 or more: darkest · no data: clear</div>'; return d; };
+    '<div>30 or more: darkest · no data: clear</div>' +
+    `<div><i style="display:inline-block;width:12px;height:12px;vertical-align:-1px;background:rgb(${TCC_WATER})"></i> water at both dates</div>` +
+    `<div><i style="display:inline-block;width:12px;height:12px;vertical-align:-1px;background:rgb(${TCC_WATER1})"></i> water at one date only</div>`; return d; };
 const tccChgOn = () => Object.values(tccChg).some(l => map.hasLayer(l));
 map.on('overlayadd overlayremove', e => { if (!Object.values(tccChg).includes(e.layer)) return;
   if (tccChgOn()) tccChgLegend.addTo(map); else tccChgLegend.remove(); });
@@ -367,12 +378,12 @@ async function tccAt(ll) {
     for (const [k, w] of [['A', 'earlier'], ['B', 'later']]) if (s[k]) {
       const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
       const v = r.ok ? (await r.json()).values[0] : null;
-      out.push(`VHR tree cover ${s[k].summer.slice(0, 4)} (${w}): ${v === null || v === 255 ? 'no data' : v + ' %'}`);
+      out.push(`VHR tree cover ${s[k].summer.slice(0, 4)} (${w}): ${v === null || v === 255 ? 'no data' : v === 254 ? 'open water' : v + ' %'}`);
     }
     for (const [k, r_] of [['change5', '5 m'], ['change30', '30 m']]) if (s[k]) {
       const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
       const v = r.ok ? (await r.json()).values[0] : null;
-      out.push(`Change, ${r_}: ${v === null || v === 255 ? 'no data' : (v - 100 > 0 ? '+' : '') + (v - 100) + ' points'}`); }
+      out.push(`Change, ${r_}: ${v === null || v === 255 ? 'no data' : v === 253 ? 'water at both dates' : v === 254 ? 'water at one date only' : (v - 100 > 0 ? '+' : '') + (v - 100) + ' points'}`); }
   }
   return out;
 }
