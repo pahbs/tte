@@ -418,7 +418,7 @@ function tccPopup(s) {
 .qpop .q-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #f3f4f6; color: #374151; }
 .qpop .q-g1 { background: #e3f1e6; color: #1b6e3a; } .qpop .q-g2 { background: #1b6e3a; color: #fff; }
 .qpop .q-l1 { background: #f6e7dc; color: #8c2d04; } .qpop .q-l2 { background: #8c2d04; color: #fff; } .qpop .q-w { background: #e1eef6; color: #045a8d; }
-.qpop .q-foot { font-size: 11px; color: #6b7280; margin-top: 8px; }
+.qpop .q-foot { font-size: 11px; color: #6b7280; margin-top: 8px; line-height: 1.4; } .qpop .q-foot b { color: #374151; font-weight: 600; }
 .qpop .q-wait { color: #6b7280; }
 .tccpop .leaflet-popup-content { margin: 14px 16px; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; }
 .tccpop .tp-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7c2d12; }
@@ -480,11 +480,11 @@ function tccRange(e, res, v) {
 }
 function tccVerdict(a, b) {           // as change_analysis.test
   const d = b.v - a.v, err = Math.sqrt(a.h ** 2 + b.h ** 2);
-  if (b.lo > a.hi) return {d, k: 'g2', t: 'Gain beyond both ranges'};
-  if (b.hi < a.lo) return {d, k: 'l2', t: 'Loss beyond both ranges'};
-  if (d > err) return {d, k: 'g1', t: `Gain beyond the error (±${Math.round(err)})`};
-  if (d < -err) return {d, k: 'l1', t: `Loss beyond the error (±${Math.round(err)})`};
-  return {d, k: 'n', t: `Within the error (±${Math.round(err)}): no change shown`};
+  if (b.lo > a.hi) return {d, k: 'g2', t: 'Gain: the two ranges do not overlap'};
+  if (b.hi < a.lo) return {d, k: 'l2', t: 'Loss: the two ranges do not overlap'};
+  if (d > err) return {d, k: 'g1', t: `Gain larger than the combined error (±${Math.round(err)})`};
+  if (d < -err) return {d, k: 'l1', t: `Loss larger than the combined error (±${Math.round(err)})`};
+  return {d, k: 'n', t: `Within the combined error (±${Math.round(err)}): not a confident change`};
 }
 const tccVal = (r, v) => v === null || v === 255 ? '<div class="q-big q-na">no data</div>' : v === 254 ? '<div class="q-big q-water">open water</div><div class="q-rng">at both dates</div>' : v === 253 ? '<div class="q-big q-water1">open water</div><div class="q-rng">at this date only</div>' :
   `<div class="q-big">${v}<small> %</small></div>` + (r ? `<div class="q-rng">likely ${Math.round(r.lo)}–${Math.round(r.hi)} %</div>` +
@@ -507,10 +507,12 @@ async function tccAt(ll) {
     const [a, b, c30] = await Promise.all([get(s.A), get(s.B), s.change30 ? get(s.change30, [1, 2, 3]) : null]);
     if ((!a || a[0] === 255) && (!b || b[0] === 255)) continue;
     let h = `<div class="q-sec"><div class="q-h">Fine-scale change site · tree cover</div>` +
-      tccPair(s, 5, a ? a[0] : null, b ? b[0] : null, 'single cell, noisiest');
-    if (c30 && c30.length === 3) h += tccPair(s, 30, c30[1], c30[2], 'the scale the change test is made at');
-    h += `<div class="q-foot">Share of the cell under trees ≥ 2 m. “Likely” range: 90 % of lidar measurements fell in it when the ` +
-      `model (${esc(s.A.model)}) was tested on held-out sites with the same snow-on image type and cover.</div></div>`;
+      tccPair(s, 5, a ? a[0] : null, b ? b[0] : null, 'one 5 m cell');
+    if (c30 && c30.length === 3) h += tccPair(s, 30, c30[1], c30[2], 'mean of the 36 cells around it');
+    h += `<div class="q-foot">Share of the cell under trees ≥ 2 m. <b>Likely range</b>: a 90 % prediction interval; when the model ` +
+      `(${esc(s.A.model)}) was tested against lidar at held-out sites, 90 % of cells with the same snow-on image type and cover fell inside it. ` +
+      `<b>Combined error</b>: both dates' half-ranges combined (√(a² + b²)), which assumes the two dates' errors are independent; ` +
+      `that is not yet tested. The map colors every change of 5 points or more, confident or not.</div></div>`;
     out.push(h);
   }
   return out;
