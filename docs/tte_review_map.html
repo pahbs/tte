@@ -19,9 +19,9 @@
   header img { height: 48px; display: block; flex: none; }
   .eyebrow { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
   h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
-  .dek { margin: 8px 0 0; max-width: 72ch; font-size: 16px; line-height: 1.45; color: var(--ink2); }
+  .dek { margin: 8px 0 0; max-width: 790px; font-size: 16px; line-height: 1.45; color: var(--ink2); }
   ul.kinds { padding-left: 20px; margin-top: 4px; } ul.kinds li { margin: 4px 0; } ul.kinds b { color: var(--ink); }
-  .caveat { margin: 10px 0 0; max-width: 72ch; padding: 8px 12px 9px; border-left: 3px solid #d97706; border-radius: 0 6px 6px 0; background: #fffbeb; }
+  .caveat { margin: 10px 0 0; max-width: 790px; padding: 8px 12px 9px; border-left: 3px solid #d97706; border-radius: 0 6px 6px 0; background: #fffbeb; }
   .caveat .pill { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
   .caveat p { margin: 5px 0 0; font-size: 14.5px; line-height: 1.45; font-weight: 500; color: #78350f; }
   .byline { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -285,23 +285,25 @@ const hp = new URLSearchParams(location.hash.slice(1));
 async function classAt(m, ll) {
   const lon = L.Util.wrapNum(ll.lng, [-180, 180], true);
   const r = await fetch(`${TITILER}/point/${lon.toFixed(5)},${ll.lat.toFixed(5)}?url=${encodeURIComponent(m.url)}&bidx=1`);
-  if (!r.ok) return 'no data here';
+  if (!r.ok) return {name: 'No data here'};
   const v = (await r.json()).values[0];
-  if (!v) return 'outside the TTE domain or no data';
-  if (v === DOMAIN) return 'TTE domain, not classified';
-  return `<i style="display:inline-block;width:12px;height:12px;border:1px solid #555;vertical-align:-1px;background:${CLASSES[v][1]}"></i> ${v}: ${esc(CLASSES[v][0])}`;
+  if (!v) return {name: 'Outside the TTE domain or no data'};
+  if (v === DOMAIN) return {name: 'TTE domain, not classified'};
+  return {name: CLASSES[v][0], color: CLASSES[v][1], v};
 }
 map.on('click', e => {
-  const head = `<b>${e.latlng.lat.toFixed(4)}, ${L.Util.wrapNum(e.latlng.lng, [-180, 180], true).toFixed(4)}</b><br>`;
   const ids = [...new Set([side.L.id, side.R.id].filter(Boolean))];
   if (!ids.length) return;
-  const pop = L.popup({maxWidth: 380}).setLatLng(e.latlng).setContent(head + 'Reading…').openOn(map);
-  Promise.all(ids.map(id => classAt(byId[id], e.latlng).catch(() => 'could not be read').then(t => `${esc(title(byId[id]))}: ${t}`)))
-    .then(t => pop.setContent(head + t.join('<br>')));
+  const where = id => side.L.id === id && side.R.id === id ? 'both sides' : side.L.id === id ? 'left of slider' : 'right of slider';
+  qFill(e.latlng, 'q-tte', '<div class="q-sec"><div class="q-h">TTE pattern class, 30 m</div><div class="q-wait">Reading…</div></div>');
+  Promise.all(ids.map(id => classAt(byId[id], e.latlng).catch(() => ({name: 'Could not be read'})).then(c =>
+    `<div class="q-cls"><i style="background:${c.color || 'transparent'};${c.color ? '' : 'border-color:#d1d5db'}"></i><div><b>${esc(c.name)}</b>` +
+    `<span>${esc(byId[id].source)} · ${byId[id].year} · ${where(id)}</span></div></div>`)))
+    .then(t => qFill(e.latlng, 'q-tte', `<div class="q-sec"><div class="q-h">TTE pattern class, 30 m</div>${t.join('')}</div>`));
 });
 
 // ---- TCC5 change sites (tcc.change.map_layer) ----
-const TCC5 = [{"id": "chg_66.694_-117.274_A_m15", "site": "chg_66.694_-117.274", "date": "A", "summer": "2009-08-22", "winter": "2009-04-01", "summer_sat": "GE01", "winter_sat": "WV01", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "blocks_in_extent": 12}, {"id": "chg_66.694_-117.274_B_m15", "site": "chg_66.694_-117.274", "date": "B", "summer": "2018-08-23", "winter": "2019-04-18", "summer_sat": "WV02", "winter_sat": "WV03", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "blocks_in_extent": 12}, {"id": "chg_68.054_-145.119_A_m15", "site": "chg_68.054_-145.119", "date": "A", "summer": "2015-07-23", "winter": "2016-04-25", "summer_sat": "WV02", "winter_sat": "WV02", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "blocks_in_extent": 49}, {"id": "chg_68.054_-145.119_B_m15", "site": "chg_68.054_-145.119", "date": "B", "summer": "2024-07-19", "winter": "2024-04-02", "summer_sat": "WV02", "winter_sat": "WV02", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "blocks_in_extent": 49}, {"id": "chg_71.675_96.136_A_m15", "site": "chg_71.675_96.136", "date": "A", "summer": "2013-07-22", "winter": "2012-04-27", "summer_sat": "WV02", "winter_sat": "WV01", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 12, "blocks_in_extent": 22}, {"id": "chg_71.675_96.136_B_m15", "site": "chg_71.675_96.136", "date": "B", "summer": "2021-07-23", "winter": "2021-04-27", "summer_sat": "GE01", "winter_sat": "WV01", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 11, "blocks_in_extent": 22}, {"id": "chg_66.694_-117.274_change30_m15", "site": "chg_66.694_-117.274", "date": "change30", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change30.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_66.694_-117.274_change5_m15", "site": "chg_66.694_-117.274", "date": "change5", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change5.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_68.054_-145.119_change30_m15", "site": "chg_68.054_-145.119", "date": "change30", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change30.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_68.054_-145.119_change5_m15", "site": "chg_68.054_-145.119", "date": "change5", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change5.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_71.675_96.136_change30_m15", "site": "chg_71.675_96.136", "date": "change30", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change30.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_71.675_96.136_change5_m15", "site": "chg_71.675_96.136", "date": "change5", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change5.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 5 m"}];
+const TCC5 = [{"id": "chg_66.694_-117.274_A_m15", "site": "chg_66.694_-117.274", "date": "A", "summer": "2009-08-22", "winter": "2009-04-01", "summer_sat": "GE01", "winter_sat": "WV01", "winter_kind": "pan", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_A_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "water": "W1", "blocks_in_extent": 12}, {"id": "chg_66.694_-117.274_B_m15", "site": "chg_66.694_-117.274", "date": "B", "summer": "2018-08-23", "winter": "2019-04-18", "summer_sat": "WV02", "winter_sat": "WV03", "winter_kind": "ms", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_B_m15_record.json", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "outline": {"type": "Polygon", "coordinates": [[[-117.23434026105971, 66.72787697917248], [-117.23494509099595, 66.65990190948905], [-117.31309385596944, 66.66091174864049], [-117.3136251712609, 66.7279700714628], [-117.23434026105971, 66.72787697917248]]]}, "blocks": 12, "water": "W1", "blocks_in_extent": 12}, {"id": "chg_68.054_-145.119_A_m15", "site": "chg_68.054_-145.119", "date": "A", "summer": "2015-07-23", "winter": "2016-04-25", "summer_sat": "WV02", "winter_sat": "WV02", "winter_kind": "ms", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_A_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "water": "W1", "blocks_in_extent": 49}, {"id": "chg_68.054_-145.119_B_m15", "site": "chg_68.054_-145.119", "date": "B", "summer": "2024-07-19", "winter": "2024-04-02", "summer_sat": "WV02", "winter_sat": "WV02", "winter_kind": "ms", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_B_m15_record.json", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "outline": {"type": "Polygon", "coordinates": [[[-145.22457864933133, 68.09140472579116], [-145.0156717722359, 68.09133097188656], [-145.0173693229613, 68.01402696175002], [-145.22397883222763, 68.01841396917962], [-145.22457864933133, 68.09140472579116]]]}, "blocks": 25, "water": "W1", "blocks_in_extent": 49}, {"id": "chg_71.675_96.136_A_m15", "site": "chg_71.675_96.136", "date": "A", "summer": "2013-07-22", "winter": "2012-04-27", "summer_sat": "WV02", "winter_sat": "WV01", "winter_kind": "pan", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_A_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 12, "water": "W1", "blocks_in_extent": 22}, {"id": "chg_71.675_96.136_B_m15", "site": "chg_71.675_96.136", "date": "B", "summer": "2021-07-23", "winter": "2021-04-27", "summer_sat": "GE01", "winter_sat": "WV01", "winter_kind": "pan", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_tcc5m.tif", "record": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_B_m15_record.json", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "outline": {"type": "Polygon", "coordinates": [[[96.27977022259924, 71.69182494718716], [96.27943721839509, 71.65742744867141], [95.99017911302528, 71.65845678872948], [95.98995842329717, 71.69142403824411], [96.10482819143441, 71.69234067301198], [96.27977022259924, 71.69182494718716]]]}, "blocks": 11, "water": "W1", "blocks_in_extent": 22}, {"id": "chg_66.694_-117.274_change30_m15", "site": "chg_66.694_-117.274", "date": "change30", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change30.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_66.694_-117.274_change5_m15", "site": "chg_66.694_-117.274", "date": "change5", "lon": -117.27391, "lat": 66.69424, "region": "Canada", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_66.694_-117.274_m15_change5.tif", "bounds": [[66.66606921258594, -117.31414085854729], [66.7283556602836, -117.2461570156559]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_68.054_-145.119_change30_m15", "site": "chg_68.054_-145.119", "date": "change30", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change30.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_68.054_-145.119_change5_m15", "site": "chg_68.054_-145.119", "date": "change5", "lon": -145.1194, "lat": 68.05387, "region": "Alaska", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_68.054_-145.119_m15_change5.tif", "bounds": [[68.02070392307691, -145.2303129954708], [68.0938497163082, -145.03475155814994]], "what": "tree cover difference later - earlier + 100, 5 m"}, {"id": "chg_71.675_96.136_change30_m15", "site": "chg_71.675_96.136", "date": "change30", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change30.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 30 m"}, {"id": "chg_71.675_96.136_change5_m15", "site": "chg_71.675_96.136", "date": "change5", "lon": 96.13575, "lat": 71.67502, "region": "Russia", "model": "M15", "url": "s3://maap-ops-workspace/montesano/dps_output/tte_overviews/tcc5m/chg_71.675_96.136_m15_change5.tif", "bounds": [[71.65610607751242, 95.98470707222168], [71.69578620207358, 96.27185304257935]], "what": "tree cover difference later - earlier + 100, 5 m"}];
 const TCC_STOPS = [[1, [217, 240, 163]], [10, [120, 198, 121]], [30, [35, 132, 67]], [60, [0, 69, 41]], [100, [0, 40, 20]]];
 function tccColor(v) {
   let i = 0; while (i < TCC_STOPS.length - 2 && v > TCC_STOPS[i + 1][0]) i++;
@@ -328,6 +330,21 @@ function tccDColor(d) {
 }
 const TCC_DCM = (() => { const c = {253: TCC_WATER.concat(255), 254: TCC_WATER1.concat(255)}; for (let v = 0; v <= 200; v++) c[v] = tccDColor(v - 100).concat(255);
   return encodeURIComponent(JSON.stringify(c)); })();
+// one popup per click, with a slot for each part (the page's TTE classes, the change sites' tree cover)
+function qFill(ll, slot, html) {
+  let p = map._popup;
+  if (!(p && p.isOpen() && p._qroot && p.getLatLng().equals(ll))) {
+    const root = document.createElement('div');
+    root.innerHTML = qHead(ll) + '<div class="q-tte"></div><div class="q-tcc"></div>';
+    p = L.popup({maxWidth: 340, minWidth: 280, className: 'qpop'}).setLatLng(ll).setContent(root).openOn(map); p._qroot = root;
+  }
+  p._qroot.querySelector('.' + slot).innerHTML = html; p.update();
+}
+// the slider line would cross any open popup: hidden while one is open
+map.on('popupopen', () => { const w = document.getElementById('swipe'); if (w) w.style.visibility = 'hidden'; });
+map.on('popupclose', () => { const w = document.getElementById('swipe'); if (w) w.style.visibility = ''; });
+function qHead(ll) { const lo = L.Util.wrapNum(ll.lng, [-180, 180], true);
+  return `<div class="q-ll">${Math.abs(ll.lat).toFixed(4)}° ${ll.lat >= 0 ? 'N' : 'S'}, ${Math.abs(lo).toFixed(4)}° ${lo >= 0 ? 'E' : 'W'}</div>`; }
 const TCC_SAT = {WV01: 'WorldView-1', WV02: 'WorldView-2', WV03: 'WorldView-3', GE01: 'GeoEye-1', QB02: 'QuickBird-2'};
 const tccDay = t => { const d = new Date(String(t).slice(0, 10) + 'T12:00:00Z');
   return isNaN(d) ? '—' : d.toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };
@@ -348,6 +365,30 @@ function tccPopup(s) {
     `<a href="#" class="tcczoom">Zoom to the site →</a>`;
 }
 (() => { const st = document.createElement('style'); st.textContent = `
+.qpop .leaflet-popup-content { margin: 12px 14px; font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; }
+.qpop .q-ll { font-size: 11px; color: #6b7280; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.qpop .q-tte:not(:empty) + .q-tcc .q-sec, .qpop .q-sec + .q-sec { border-top: 1px solid #e5e7eb; padding-top: 8px; margin-top: 10px; }
+.qpop .q-h { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; margin-bottom: 6px; }
+.qpop .q-cls { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.qpop .q-cls i { width: 14px; height: 14px; border: 1px solid #555; border-radius: 2px; flex: none; margin-top: 2px; }
+.qpop .q-cls b { display: block; font-size: 14px; font-weight: 600; }
+.qpop .q-cls span { display: block; font-size: 11.5px; color: #6b7280; }
+.qpop .q-sub { font-size: 12px; font-weight: 600; margin: 8px 0 4px; } .qpop .q-sub i { font-style: normal; font-weight: 400; color: #6b7280; }
+.qpop .q-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qpop .q-k { font-size: 11px; color: #6b7280; }
+.qpop .q-big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; } .qpop .q-big small { font-size: 12px; font-weight: 500; color: #6b7280; }
+.qpop .q-na { font-size: 13px; font-weight: 500; color: #6b7280; } .qpop .q-water { font-size: 13px; font-weight: 600; color: #2b6c8f; }
+.qpop .q-rng { font-size: 11.5px; color: #374151; }
+.qpop .q-bar { position: relative; height: 6px; background: #eef0f2; border-radius: 3px; margin: 4px 0 2px; }
+.qpop .q-bar span { position: absolute; top: 0; bottom: 0; background: #9cc9a6; border-radius: 3px; }
+.qpop .q-bar b { position: absolute; top: -2px; width: 2px; height: 10px; background: #111827; margin-left: -1px; }
+.qpop .q-chg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.qpop .q-d { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .qpop .q-d small { font-size: 11px; font-weight: 500; color: #6b7280; }
+.qpop .q-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #f3f4f6; color: #374151; }
+.qpop .q-g1 { background: #e3f1e6; color: #1b6e3a; } .qpop .q-g2 { background: #1b6e3a; color: #fff; }
+.qpop .q-l1 { background: #f6e7dc; color: #8c2d04; } .qpop .q-l2 { background: #8c2d04; color: #fff; } .qpop .q-w { background: #e4eef5; color: #2b6c8f; }
+.qpop .q-foot { font-size: 11px; color: #6b7280; margin-top: 8px; }
+.qpop .q-wait { color: #6b7280; }
 .tccpop .leaflet-popup-content { margin: 14px 16px; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; }
 .tccpop .tp-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7c2d12; }
 .tccpop .tp-title { font-size: 15px; font-weight: 600; margin: 2px 0 8px; }
@@ -375,9 +416,7 @@ for (const s of Object.values(tccSites)) {
     {pane: 'tccC', maxZoom: 16, bounds: tccBounds(s), attribution: '5 m tree cover change: this project'}));
   tccSiteLayer.addLayer(L.circleMarker([s.lat, s.lon], {radius: 7, color: '#7c2d12', weight: 2, fillColor: '#f2d45c', fillOpacity: .9})
     .bindPopup(tccPopup(s), {className: 'tccpop', maxWidth: 320, minWidth: 260})
-    .on('popupclose', () => { const w = document.getElementById('swipe'); if (w) w.style.visibility = ''; })
-    .on('popupopen', e => { const w = document.getElementById('swipe'); if (w) w.style.visibility = 'hidden';   // the slider line would cross it
-      const a = e.popup.getElement().querySelector('.tcczoom');
+    .on('popupopen', e => { const a = e.popup.getElement().querySelector('.tcczoom');
       if (a) a.onclick = ev => { ev.preventDefault(); map.fitBounds(tccBounds(s)); }; }));
 }
 layersCtl.addOverlay(tccSiteLayer, 'Fine-scale change sites');          // markers, mapped area, image overlap
@@ -410,25 +449,52 @@ tccChgLegend.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
 const tccChgOn = () => Object.values(tccChg).some(l => map.hasLayer(l));
 map.on('overlayadd overlayremove', e => { if (!Object.values(tccChg).includes(e.layer)) return;
   if (tccChgOn()) tccChgLegend.addTo(map); else tccChgLegend.remove(); });
+// ---- point query: tree cover at the clicked spot, with its likely range (90 % ranges from the held-out lidar test)
+const TCC_UNC = {"M15": {"5": {"*": [28.97, 27.96], "all|color|0": [3.1, 1.71], "all|color|1": [20.09, 35.77], "all|color|2": [39.07, 44.66], "all|color|3": [47.15, 25.89], "all|pan|0": [3.04, 1.66], "all|pan|1": [21.89, 34.16], "all|pan|2": [41.08, 45.93], "all|pan|3": [45.28, 26.65]}, "30": {"*": [19.19, 18.39], "all|color|0": [2.06, 1.67], "all|color|1": [12.5, 18.97], "all|color|2": [26.68, 30.09], "all|color|3": [34.56, 18.3], "all|pan|0": [1.93, 2.32], "all|pan|1": [15.41, 17.55], "all|pan|2": [29.85, 28.95], "all|pan|3": [29.8, 20.02]}}};
+function tccRange(e, res, v) {
+  const sd = (TCC_UNC[e.model] || {})[res]; if (!sd || v === null || v > 100) return null;
+  const b = v < 5 ? 0 : v < 30 ? 1 : v < 60 ? 2 : 3, sx = sd[`all|${e.winter_kind === 'pan' ? 'pan' : 'color'}|${b}`] || sd['*'];
+  return {v, lo: Math.max(0, v - sx[0]), hi: Math.min(100, v + sx[1]), h: (sx[0] + sx[1]) / 2};
+}
+function tccVerdict(a, b) {           // as change_analysis.test
+  const d = b.v - a.v, err = Math.sqrt(a.h ** 2 + b.h ** 2);
+  if (b.lo > a.hi) return {d, k: 'g2', t: 'Gain beyond both ranges'};
+  if (b.hi < a.lo) return {d, k: 'l2', t: 'Loss beyond both ranges'};
+  if (d > err) return {d, k: 'g1', t: `Gain beyond the error (±${Math.round(err)})`};
+  if (d < -err) return {d, k: 'l1', t: `Loss beyond the error (±${Math.round(err)})`};
+  return {d, k: 'n', t: `Within the error (±${Math.round(err)}): no change shown`};
+}
+const tccVal = (r, v) => v === null || v === 255 ? '<div class="q-big q-na">no data</div>' : v === 254 ? '<div class="q-big q-water">open water</div>' :
+  `<div class="q-big">${v}<small> %</small></div>` + (r ? `<div class="q-rng">likely ${Math.round(r.lo)}–${Math.round(r.hi)} %</div>` +
+  `<div class="q-bar"><span style="left:${r.lo}%;width:${Math.max(1, r.hi - r.lo)}%"></span><b style="left:${v}%"></b></div>` : '');
+function tccPair(s, res, va, vb, note) {
+  const ra = tccRange(s.A, res, va), rb = tccRange(s.B, res, vb), vt = ra && rb ? tccVerdict(ra, rb) : null;
+  const col = (k, side, v, r) => `<div><div class="q-k">${String(s[k].summer).slice(0, 4)} · ${side}</div>${tccVal(r, v)}</div>`;
+  let ch = '';
+  if (vt) ch = `<div class="q-chg"><span class="q-d">${vt.d > 0 ? '+' : ''}${Math.round(vt.d)}<small> points</small></span><span class="q-chip q-${vt.k}">${vt.t}</span></div>`;
+  else if (va === 254 || vb === 254) ch = `<div class="q-chg"><span class="q-chip q-w">${va === 254 && vb === 254 ? 'Water at both dates' : 'Water at one date only: not compared'}</span></div>`;
+  return `<div class="q-sub">${res} m${note ? ` <i>${note}</i>` : ''}</div><div class="q-2">${col('A', 'earlier', va, ra)}${col('B', 'later', vb, rb)}</div>${ch}`;
+}
 async function tccAt(ll) {
+  const pt = `${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`;
+  const get = (url, b = [1]) => fetch(`${pt}?url=${encodeURIComponent(url)}&${b.map(x => 'bidx=' + x).join('&')}`)
+    .then(r => r.ok ? r.json() : null).then(j => j ? j.values : null).catch(() => null);
   const out = [];
   for (const s of Object.values(tccSites)) {
-    if (!L.latLngBounds(tccBounds(s)).contains(ll)) continue;
-    for (const [k, w] of [['A', 'earlier'], ['B', 'later']]) if (s[k]) {
-      const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
-      const v = r.ok ? (await r.json()).values[0] : null;
-      out.push(`Tree cover ${s[k].summer.slice(0, 4)} (${w}): ${v === null || v === 255 ? 'no data' : v === 254 ? 'open water' : v + ' %'}`);
-    }
-    for (const [k, r_] of [['change5', '5 m'], ['change30', '30 m']]) if (s[k]) {
-      const r = await fetch(`${TITILER}/point/${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}?url=${encodeURIComponent(s[k].url)}&bidx=1`);
-      const v = r.ok ? (await r.json()).values[0] : null;
-      out.push(`Change, ${r_}: ${v === null || v === 255 ? 'no data' : v === 253 ? 'water at both dates' : v === 254 ? 'water at one date only' : (v - 100 > 0 ? '+' : '') + (v - 100) + ' points'}`); }
+    if (!L.latLngBounds(tccBounds(s)).contains(ll) || !s.A || !s.B) continue;
+    const [a, b, c30] = await Promise.all([get(s.A.url), get(s.B.url), s.change30 ? get(s.change30.url, [1, 2, 3]) : null]);
+    if ((!a || a[0] === 255) && (!b || b[0] === 255)) continue;
+    let h = `<div class="q-sec"><div class="q-h">Fine-scale change site · tree cover</div>` +
+      tccPair(s, 5, a ? a[0] : null, b ? b[0] : null, 'single cell, noisiest');
+    if (c30 && c30.length === 3) h += tccPair(s, 30, c30[1], c30[2], 'the scale the change test is made at');
+    h += `<div class="q-foot">Share of the cell under trees ≥ 2 m. “Likely” range: 90 % of lidar measurements fell in it when the ` +
+      `model (${esc(s.A.model)}) was tested on held-out sites with the same snow-on image type and cover.</div></div>`;
+    out.push(h);
   }
   return out;
 }
-map.on('click', e => { if (!map.hasLayer(tccLayer) && !Object.values(tccChg).some(l => map.hasLayer(l))) return; tccAt(e.latlng).then(t => { if (!t.length) return;
-  const p = map._popup && map._popup.isOpen() ? map._popup : L.popup({maxWidth: 380}).setLatLng(e.latlng).openOn(map);
-  setTimeout(() => p.setContent((p.getContent() || '') + '<br>' + t.join('<br>')), 400); }); });
+map.on('click', e => { if (!map.hasLayer(tccLayer) && !Object.values(tccChg).some(l => map.hasLayer(l))) return;
+  tccAt(e.latlng).then(t => { if (t.length) qFill(e.latlng, 'q-tcc', t.join('')); }); });
 // ---- end TCC5 ----
 // the table of maps, from the same list
 $('maprows').innerHTML = CATALOG.map(m => `<tr><td>TTE forest structure pattern classification: ${esc(m.source)}, ${m.year}${m.test ? ' (test)' : ''}</td><td>${esc(m.res)}</td>` +
