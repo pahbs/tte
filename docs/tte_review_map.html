@@ -43,24 +43,31 @@
   .btn { margin-left: auto; white-space: nowrap; padding: 6px 12px; border: 1px solid var(--accent); border-radius: 6px; font-weight: 500; color: var(--accent); background: #fff; }
   .btn:hover { background: var(--accent-soft); }
   .btn[hidden] { display: none; }
-  .keys { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; max-width: 1400px; margin: 0 auto; padding: 4px 28px 10px; }
-  .keys:empty { display: none; }
+  .mapwrap { display: flex; align-items: stretch; border-top: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; }
+  .mapwrap #mapbox { flex: 1 1 auto; min-width: 0; border: 0; }
+  #side { flex: 0 0 340px; height: 74vh; min-height: 420px; overflow-y: auto; background: #f8faf9; border-left: 1px solid #d1d5db; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+  .sp-h { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  #what { font-size: 12.5px; color: var(--ink2); line-height: 1.4; }
+  .w-row { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; } .w-row:last-child { margin-bottom: 0; }
+  .w-pill { flex: none; min-width: 38px; text-align: center; padding: 1px 7px; border-radius: 9999px; font-size: 11px; font-weight: 600; background: #e8f1ee; color: #1d6b57; border: 1px solid #b9d6cc; margin-top: 1px; }
+  .w-none { color: var(--muted); }
+  .keys { display: flex; flex-direction: column; gap: 10px; } .keys:empty { display: none; }
+  .help { font-size: 12px; color: var(--muted); } .help summary { cursor: pointer; font-weight: 600; color: var(--ink2); } .help p { margin: 6px 0 0; line-height: 1.45; }
+  @media (max-width: 900px) { .mapwrap { flex-direction: column; } #side { flex: none; height: auto; min-height: 0; border-left: 0; border-top: 1px solid #d1d5db; } }
   .key { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px 12px 9px; font-size: 12px; color: var(--ink2); }
   .key[hidden] { display: none; }
   .key .kt { display: flex; align-items: baseline; gap: 6px 14px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; }
   .key .kt b { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .key .kt a { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; } .key .kt a:hover { text-decoration: underline; }
   .key i.sw { display: inline-block; width: 14px; height: 12px; border: 1px solid #555; border-radius: 2px; vertical-align: -2px; margin-right: 5px; flex: none; }
-  .key table.mx { border-collapse: collapse; } .key .mx th { font-weight: 500; color: var(--muted); text-align: left; padding: 0 10px 2px 0; font-size: 11px; }
-  .key .mx td { padding: 2px 12px 2px 0; white-space: nowrap; } .key .mx th.r { padding-right: 12px; color: var(--ink); font-weight: 600; font-size: 12px; }
+  .key table.mx { border-collapse: collapse; } .key .mx th { font-weight: 500; color: var(--muted); text-align: left; padding: 0 8px 2px 0; font-size: 10.5px; line-height: 1.2; vertical-align: bottom; }
+  .key .mx td { padding: 2px 10px 2px 0; white-space: nowrap; } .key .mx th.r { padding-right: 12px; color: var(--ink); font-weight: 600; font-size: 12px; }
   .key .kb { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
   .key .col { display: flex; flex-direction: column; gap: 3px; } .key .col label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .key.tc { max-width: 290px; }
   .key .row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; align-items: center; }
   .key .row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
   .key .grad { width: 240px; height: 12px; border-radius: 2px; } .key .ticks { position: relative; width: 240px; white-space: nowrap; height: 15px; font-size: 11px; color: var(--muted); }
   .key .ticks span { position: absolute; transform: translateX(-50%); } .key .ticks span:first-child { transform: none; } .key .ticks span:last-child { transform: translateX(-100%); }
-  @media (max-width: 640px) { .keys { padding-left: 16px; padding-right: 16px; } }
   .hint { max-width: 1400px; margin: 0 auto; padding: 2px 28px 8px; font-size: 12px; color: var(--muted); }
   @media (max-width: 640px) {
     .wrap { padding-left: 16px; padding-right: 16px; }
@@ -138,14 +145,14 @@
     <a href="https://www.nasa.gov" target="_blank" rel="noopener" title="NASA"><img src="img/nasa.png" alt="NASA"></a>
   </header>
 </div>
-<div class="barwrap">
-  <div class="bar">
-    <span class="what" id="what"></span>
-  </div>
-  <p class="hint">Each side of the slider shows one map. Click a map&rsquo;s name at the top of the map to choose its tree cover source and year (or None, for the basemap); &lsaquo; &rsaquo; step through that source&rsquo;s years. Drag the slider to compare; drag it to an edge for one map full width, double-click it to center. Click the map for the class in each map. The address keeps the view, so it can be shared.</p>
-</div>
-<div class="keys" id="keys" aria-label="Legend"></div>
+<div class="mapwrap">
 <div id="mapbox"><div id="map"></div><div id="swipe" role="slider" aria-label="Swipe between maps" tabindex="0"></div><div class="pick" id="pickL" style="left:54px"></div><div class="pick" id="pickR" style="right:54px"></div></div>
+<aside id="side" aria-label="Map key">
+  <section class="sp"><div class="sp-h">On the map</div><div id="what"></div></section>
+  <div class="keys" id="keys" aria-label="Legend"></div>
+  <details class="sp help"><summary>How to use the map</summary><p>Each side of the slider shows one map. Click a map&rsquo;s name at the top of the map to choose its tree cover source and year (or None, for the basemap); &lsaquo; &rsaquo; step through that source&rsquo;s years. Drag the slider to compare; drag it to an edge for one map full width, double-click it to center. Click the map for the class in each map. The address keeps the view, so it can be shared.</p></details>
+</aside>
+</div>
 <div class="wrap">
   <div class="scroll"><table class="data">
     <thead><tr><th style="width:24%">Dataset / Layer</th><th style="width:11%">Resolution</th><th style="width:36%">Description</th><th style="width:18%">Citation</th><th>Status</th></tr></thead>
@@ -263,11 +270,11 @@ document.addEventListener('click', e => { if (!e.target.closest('.pick')) closeM
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 
 function describe() {
-  const line = (k, w) => { const m = byId[side[k].id]; return `<b>${w}:</b> ${m ? esc(m.label) + (m.progress && !m.done ? ` <span class="prog">(${esc(m.progress)})</span>` : '') : 'none'}`; };
+  const line = (k, w) => { const m = byId[side[k].id]; return `<div class="w-row"><span class="w-pill">${w}</span><div>${m ? esc(m.label) + (m.progress && !m.done ? ` <span class="prog">(${esc(m.progress)})</span>` : '') : '<span class="w-none">none (basemap)</span>'}</div></div>`; };
   const tteOn = !!(side.L.id || side.R.id);                // the guide and the class legend only while a TTE pattern map is on
   $('guideBtn').hidden = !tteOn;
   { const c = legend.getContainer && legend.getContainer(); if (c) c.style.display = tteOn ? '' : 'none'; }
-  $('what').innerHTML = frac >= 1 ? line('L', 'Map') : frac <= 0 ? line('R', 'Map') : line('L', 'Left') + '<br>' + line('R', 'Right');
+  $('what').innerHTML = frac >= 1 ? line('L', 'Map') : frac <= 0 ? line('R', 'Map') : line('L', 'Left') + line('R', 'Right');
 }
 
 // the slider: drag to compare; to an edge for one map full width; double-click to center
@@ -334,7 +341,7 @@ function tccColor(v) {
   return ca.map((x, j) => Math.round(x + (cb[j] - x) * t));
 }
 // 0 %: a near-white, so the TTE maps do not show through inside a site
-const TCC_WATER = [158, 202, 225], TCC_WATER1 = [186, 160, 214];   // open water; water at one date only (change maps)
+const TCC_WATER = [4, 90, 141], TCC_WATER1 = [43, 140, 190];   // open water (#045a8d; at both dates on the change maps); water at one date only (#2b8cbe)
 const TCC_CM = (() => { const c = {0: [250, 250, 246, 255], 254: TCC_WATER.concat(255)}; for (let v = 1; v <= 100; v++) c[v] = tccColor(v).concat(255);
   return encodeURIComponent(JSON.stringify(c)); })();
 map.createPane('tccL').style.zIndex = 320; map.createPane('tccR').style.zIndex = 330;
@@ -401,7 +408,7 @@ function tccPopup(s) {
 .qpop .q-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .qpop .q-k { font-size: 11px; color: #6b7280; }
 .qpop .q-big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; } .qpop .q-big small { font-size: 12px; font-weight: 500; color: #6b7280; }
-.qpop .q-na { font-size: 13px; font-weight: 500; color: #6b7280; } .qpop .q-water { font-size: 13px; font-weight: 600; color: #2b6c8f; }
+.qpop .q-na { font-size: 13px; font-weight: 500; color: #6b7280; } .qpop .q-water { font-size: 13px; font-weight: 600; color: #045a8d; }
 .qpop .q-rng { font-size: 11.5px; color: #374151; }
 .qpop .q-bar { position: relative; height: 6px; background: #eef0f2; border-radius: 3px; margin: 4px 0 2px; }
 .qpop .q-bar span { position: absolute; top: 0; bottom: 0; background: #9cc9a6; border-radius: 3px; }
@@ -410,7 +417,7 @@ function tccPopup(s) {
 .qpop .q-d { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .qpop .q-d small { font-size: 11px; font-weight: 500; color: #6b7280; }
 .qpop .q-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #f3f4f6; color: #374151; }
 .qpop .q-g1 { background: #e3f1e6; color: #1b6e3a; } .qpop .q-g2 { background: #1b6e3a; color: #fff; }
-.qpop .q-l1 { background: #f6e7dc; color: #8c2d04; } .qpop .q-l2 { background: #8c2d04; color: #fff; } .qpop .q-w { background: #e4eef5; color: #2b6c8f; }
+.qpop .q-l1 { background: #f6e7dc; color: #8c2d04; } .qpop .q-l2 { background: #8c2d04; color: #fff; } .qpop .q-w { background: #e1eef6; color: #045a8d; }
 .qpop .q-foot { font-size: 11px; color: #6b7280; margin-top: 8px; }
 .qpop .q-wait { color: #6b7280; }
 .tccpop .leaflet-popup-content { margin: 14px 16px; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; }
